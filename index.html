@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Meow Shop HN</title>
   <meta name="description" content="Meow Shop HN: ropa con estilo, envíos a toda Honduras. Elige tu prenda y compra por WhatsApp.">
-  <meta name="theme-color" content="#F6C8CC">
+  <meta name="theme-color" content="#F3D5D8">
   <link rel="icon" type="image/png" href="img/favicon.png">
-  <link rel="stylesheet" href="css/styles.css?v=20261130">
+  <link rel="stylesheet" href="css/styles.css?v=20261130b">
 </head>
 <body>
   <!-- Barra de navegación -->
@@ -44,7 +44,7 @@
           </div>
         </div>
         <div class="hero-visual">
-          <div class="marco"><img src="img/logo.jpg" alt="Gato asomándose sobre el logotipo de Meow Shop HN" width="420" height="420"></div>
+          <div class="marco"><img src="img/logo.jpg" alt="Logotipo oficial de Meow Shop HN: un gato asomándose sobre el nombre de la tienda" width="440" height="440"></div>
         </div>
       </div>
     </section>
@@ -66,10 +66,11 @@
 
         <form class="buscador" id="buscador" role="search">
           <div class="campo nombre"><label for="f-nombre">Nombre</label><input id="f-nombre" type="search" placeholder="Buscar por nombre…" autocomplete="off"></div>
-          <div class="campo num"><label for="f-max">Precio máximo</label><input id="f-max" type="number" min="0" step="1" inputmode="decimal" placeholder="Sin límite"></div>
-          <button class="btn sec" type="button" id="btn-restablecer">Restablecer</button>
+          <div class="campo num"><label for="f-max">Precio máximo (L)</label><input id="f-max" type="number" min="0" step="1" inputmode="decimal" placeholder="Sin límite"></div>
+          <button class="btn sec" type="button" id="btn-restablecer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg> Restablecer</button>
         </form>
 
+        <p class="filtro-titulo">Categorías</p>
         <div class="chips" id="chips" role="group" aria-label="Categorías y preferencias"></div>
         <div class="productos" id="productos" aria-live="polite"></div>
       </div>
@@ -84,10 +85,11 @@
 
         <form class="buscador" id="buscador-o" role="search">
           <div class="campo nombre"><label for="o-nombre">Nombre</label><input id="o-nombre" type="search" placeholder="Buscar por nombre…" autocomplete="off"></div>
-          <div class="campo num"><label for="o-max">Precio máximo</label><input id="o-max" type="number" min="0" step="1" inputmode="decimal" placeholder="Sin límite"></div>
-          <button class="btn sec" type="button" id="o-reset">Restablecer</button>
+          <div class="campo num"><label for="o-max">Precio máximo (L)</label><input id="o-max" type="number" min="0" step="1" inputmode="decimal" placeholder="Sin límite"></div>
+          <button class="btn sec" type="button" id="o-reset"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg> Restablecer</button>
         </form>
 
+        <p class="filtro-titulo">Categorías</p>
         <div class="chips" id="chips-o" role="group" aria-label="Categorías de otros productos"></div>
         <div class="productos" id="productos-o" aria-live="polite"></div>
       </div>
@@ -97,17 +99,14 @@
       <div class="container">
         <div class="about">
           <div>
-            <h2 id="t-quienes">Conózcanos: Quiénes somos</h2>
+            <h2 id="t-quienes"><span class="kicker">Conózcanos</span>Quiénes somos</h2>
             <p>Somos un pequeño emprendimiento que nace con la ilusión de ofrecerte productos que conecten con tus gustos, tu personalidad y tu estilo. Creemos que cada persona tiene una forma única de expresarse, y queremos acompañarte a encontrar aquello que más te encanta.</p>
-            <br>
             <p>Contamos con una plataforma web en la que podrás explorar nuestro catálogo digital de ropa, consultar los detalles de los productos y ponerte en contacto directamente con nosotros para realizar tus compras. También encontrarás accesorios y otros artículos disponibles, seleccionados para ofrecerte más opciones.</p>
-            <br>
             <p>Nuestro compromiso es brindarte una atención amable, respetuosa y paciente, acompañándote durante tu experiencia de compra y ayudándote con cualquier consulta que tengas.</p>
-            <br>
             <h3>En Meow Shop HN, tu satisfacción es nuestra motivación.</h3>
             <p>¡Gracias por visitarnos, confiar en nuestro emprendimiento y permitirnos ser parte de tu estilo!</p>
           </div>
-          <div class="logo-box"><img src="img/logo.jpg" alt="Logotipo de Meow Shop HN" width="360" height="360" loading="lazy"></div>
+          <div class="imagen-box"><img src="img/carrito.jpg" alt="Carrito de compras" width="612" height="408" loading="lazy"></div>
         </div>
       </div>
     </section>
@@ -138,10 +137,20 @@
     </section>
     <!-- Contáctanos -->
     <section class="seccion contacto" id="contacto" aria-labelledby="t-contacto">
-      <div class="container">
-        <h2 id="t-contacto" class="seccion-titulo">Contáctanos</h2>
-        <p>¿Dudas sobre una prenda, tallas o envíos a toda Honduras? Escríbenos y con gusto te ayudamos.</p>
-        <a class="btn grande" id="contacto-wa" href="#contacto" target="_blank" rel="noopener">💬 Escríbenos por WhatsApp</a>
+      <div class="container contacto-in">
+        <div>
+          <h2 id="t-contacto" class="seccion-titulo">Contáctanos</h2>
+          <p>¿Dudas sobre una prenda, tallas o envíos a toda Honduras? Escríbenos y con gusto te ayudamos.</p>
+          <div class="contacto-botones">
+            <a class="btn grande" id="contacto-wa" href="#contacto" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.6-5.2A8.5 8.5 0 1 1 21 12z"/></svg> Escríbenos por WhatsApp</a>
+            <a class="btn sec grande" href="https://www.instagram.com/meow_shophn?knvt=ZWhzM3p2azU0czE5" target="_blank" rel="noopener" aria-label="Instagram @meow_shophn"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r=".6" fill="currentColor"/></svg> Instagram</a>
+          </div>
+          <p class="redes">Síguenos en Instagram: <a href="https://www.instagram.com/meow_shophn?knvt=ZWhzM3p2azU0czE5" target="_blank" rel="noopener">@meow_shophn</a></p>
+        </div>
+        <figure class="qr">
+          <img src="img/qr.jpg" alt="Código QR para contactar a Meow Shop HN" width="220" height="220" loading="lazy">
+          <figcaption>Escanea el código QR</figcaption>
+        </figure>
       </div>
     </section>
   </main>
@@ -181,8 +190,8 @@
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="js/config.js?v=20261130"></script>
-  <script src="js/common.js?v=20261130"></script>
-  <script src="js/store.js?v=20261130"></script>
+  <script src="js/config.js?v=20261130b"></script>
+  <script src="js/common.js?v=20261130b"></script>
+  <script src="js/store.js?v=20261130b"></script>
 </body>
 </html>

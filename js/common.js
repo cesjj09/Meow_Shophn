@@ -40,15 +40,15 @@
     "data:image/svg+xml;utf8," +
     encodeURIComponent(
       `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 500'>
-        <rect width='400' height='500' fill='#F6C8CC'/>
-        <g fill='#FFF7EE'>
+        <rect width='400' height='500' fill='#F3D5D8'/>
+        <g fill='#FFFDF7'>
           <ellipse cx='200' cy='290' rx='62' ry='50'/>
           <ellipse cx='128' cy='215' rx='24' ry='30'/>
           <ellipse cx='176' cy='180' rx='24' ry='32'/>
           <ellipse cx='224' cy='180' rx='24' ry='32'/>
           <ellipse cx='272' cy='215' rx='24' ry='30'/>
         </g>
-        <text x='200' y='420' text-anchor='middle' font-family='sans-serif' font-size='26' fill='#241D1E'>Meow Shop HN</text>
+        <text x='200' y='420' text-anchor='middle' font-family='sans-serif' font-size='26' fill='#7F1D1D'>Meow Shop HN</text>
       </svg>`
     );
 
