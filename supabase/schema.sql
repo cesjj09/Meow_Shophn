@@ -172,6 +172,85 @@ insert into public.numeros_whatsapp (nombre, numero)
 select 'Principal', '50431997265'
 where not exists (select 1 from public.numeros_whatsapp);
 
+-- 8. "Otros productos" (objetos): producto_2 + categoria2 ----------------------
+create table if not exists public.categoria2 (
+  id         bigint generated always as identity primary key,
+  nombre     text not null unique check (char_length(nombre) between 2 and 60),
+  created_at timestamptz not null default now()
+);
+
+create sequence if not exists public.pr_seq start 1;
+
+create table if not exists public.producto_2 (
+  id_producto2   uuid primary key default gen_random_uuid(),
+  -- Internos (el comprador NO los ve): codigo, vendedor, disponibilidad
+  codigo         text not null unique
+                 default ('PR-' || lpad(nextval('public.pr_seq')::text, 4, '0')),
+  vendedor       text check (vendedor in ('Abigail','Luis','Montserrath','Juan')),
+  disponibilidad boolean not null default true,       -- true = No vendido, false = Vendido
+  configuracion  bigint references public.numeros_whatsapp(id) on delete set null,
+  -- Visibles para el comprador
+  nombre         text not null check (char_length(nombre) between 2 and 120),
+  descripcion    text not null default '' check (char_length(descripcion) <= 1500),
+  precio         numeric(10,2) not null check (precio >= 0),
+  foto           text[] not null default '{}',         -- URLs; la primera es la portada
+  estado         text not null default 'Nuevo' check (estado in ('Nuevo','Semi-nuevo','Buen estado')),
+  unidades       integer not null default 1 check (unidades >= 1),
+  visibilidad    boolean not null default true,        -- visible en la tienda
+  created_at     timestamptz not null default now(),
+  updated_at     timestamptz not null default now(),
+  constraint producto2_vendido_oculto check (disponibilidad or not visibilidad)
+);
+create index if not exists producto2_visibilidad_idx on public.producto_2 (visibilidad);
+create index if not exists producto2_config_idx on public.producto_2 (configuracion);
+
+create table if not exists public.producto2_categoria2 (
+  producto_id  uuid   not null references public.producto_2(id_producto2) on delete cascade,
+  categoria_id bigint not null references public.categoria2(id) on delete cascade,
+  primary key (producto_id, categoria_id)
+);
+create index if not exists producto2_categoria2_cat_idx on public.producto2_categoria2 (categoria_id);
+
+drop trigger if exists producto2_updated_at on public.producto_2;
+create trigger producto2_updated_at before update on public.producto_2
+  for each row execute function public.set_updated_at();
+
+alter table public.categoria2           enable row level security;
+alter table public.producto_2           enable row level security;
+alter table public.producto2_categoria2 enable row level security;
+
+drop policy if exists "categoria2_lectura_publica" on public.categoria2;
+create policy "categoria2_lectura_publica" on public.categoria2 for select using (true);
+drop policy if exists "categoria2_admin_escritura" on public.categoria2;
+create policy "categoria2_admin_escritura" on public.categoria2
+  for all using (public.is_admin()) with check (public.is_admin());
+
+drop policy if exists "producto2_lectura_publica" on public.producto_2;
+create policy "producto2_lectura_publica" on public.producto_2
+  for select using (visibilidad = true or public.is_admin());
+drop policy if exists "producto2_admin_escritura" on public.producto_2;
+create policy "producto2_admin_escritura" on public.producto_2
+  for all using (public.is_admin()) with check (public.is_admin());
+
+drop policy if exists "p2c2_lectura_publica" on public.producto2_categoria2;
+create policy "p2c2_lectura_publica" on public.producto2_categoria2
+  for select using (
+    exists (select 1 from public.producto_2 p where p.id_producto2 = producto_id and (p.visibilidad = true or public.is_admin()))
+  );
+drop policy if exists "p2c2_admin_escritura" on public.producto2_categoria2;
+create policy "p2c2_admin_escritura" on public.producto2_categoria2
+  for all using (public.is_admin()) with check (public.is_admin());
+
+revoke all on public.categoria2, public.producto_2, public.producto2_categoria2 from anon, authenticated;
+grant select on public.categoria2, public.producto2_categoria2 to anon, authenticated;
+-- Visitantes: NO pueden leer codigo, vendedor ni disponibilidad
+grant select (id_producto2, nombre, descripcion, precio, foto, estado, unidades, visibilidad, configuracion, created_at)
+  on public.producto_2 to anon;
+grant select on public.producto_2 to authenticated;
+grant insert, update, delete on public.categoria2, public.producto_2 to authenticated;
+grant insert, delete on public.producto2_categoria2 to authenticated;
+grant usage, select on sequence public.pr_seq to authenticated;
+
 -- 7. Dar permisos de administrador -----------------------------------------
 -- PASO MANUAL: primero crea el usuario en Supabase > Authentication > Users
 -- (Add user > Create new user, con tu correo y una contraseña fuerte).

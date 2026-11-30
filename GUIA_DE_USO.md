@@ -4,7 +4,8 @@
 1. Entra a la tienda. El menú (Inicio, Catálogo, Quiénes somos, Contáctanos) se queda fijo arriba; en el celular se abre con el botón de tres rayas.
 2. En **Catálogo** puede buscar por nombre y por precio máximo (los filtros se aplican al instante, sin botón; `Restablecer` limpia todo) y filtrar con la lista horizontal de categorías y sexo. Cada categoría muestra cuántos productos tiene. Tocar una categoría la activa; tocarla de nuevo la desactiva.
 3. Al tocar una prenda se abre su detalle: fotos (con scroll), nombre, descripción, categorías, sexo, **estado** (Nuevo, Semi-nuevo, Buen estado), **unidades**, talla y color(es) mayoritario(s).
-4. **Comprar por WhatsApp** abre el chat con un mensaje ya escrito: producto, talla, color(es), precio, enlace directo y foto. Va al número de WhatsApp asignado a ese producto.
+4. **Otros producto** es una sección aparte para objetos, con el mismo buscador (nombre y precio máximo), categorías propias con contador y detalle (estado y unidades; sin sexo, talla ni color).
+5. **Comprar por WhatsApp** abre el chat con un mensaje ya escrito: producto, talla, color(es), precio, enlace directo y foto. Va al número de WhatsApp asignado a ese producto.
 
 ## 2. Para el administrador
 Entra a `admin.html` (`https://cesjj09.github.io/Meow_Shophn/admin.html`) con tu correo y contraseña.
@@ -34,6 +35,11 @@ Botón `+ Nuevo producto` (o `Editar` en la fila). Campos:
 ### Categorías
 Pestaña `Categorías`: agrega, **edita el nombre** (`Editar nombre`; Enter guarda, Escape cancela) o elimina. Al renombrar, los productos conservan la categoría.
 
+### Otros producto, Categorías 2 y ventas
+- **Otros producto** (objetos): mismo formulario que Productos, sin sexo, talla ni color. Código automático `PR-0001…`. Los campos internos (Vendedor, Disponibilidad, Número de WhatsApp, Código) tampoco los ve el comprador. Vendido = oculto, igual que en ropa.
+- **Categorías 2**: categorías exclusivas de «Otros producto» (agregar, editar nombre, eliminar).
+- **Venta de Ropa** y **Venta de Objeto**: muestran solo lo marcado como «Vendido», con filtro por vendedor, cantidad y total. Se actualizan al abrir la pestaña y tras cada cambio de disponibilidad.
+
 ### Ajustes (números de WhatsApp)
 Pestaña `Ajustes`: lista de números con **Nombre** y número. Puedes agregar, `Editar` (nombre y número) o eliminar. El primero es el principal: se usa en «Contáctanos» y en productos sin número asignado. Debe quedar al menos uno. Escribe el número con código de país (ej. 504 + 8 dígitos).
 
@@ -53,6 +59,6 @@ Al terminar, `Cerrar sesión`, sobre todo en equipos compartidos.
 ## 4. Seguridad
 - Solo se usa la clave pública. La clave `service_role` nunca va en el repo.
 - Cualquiera puede leer el catálogo, pero solo los usuarios de la tabla `admins` pueden modificarlo.
-- La base de datos **no entrega** a los visitantes el código (SKU), el vendedor, la disponibilidad ni el nombre de los números, aunque consulten la API directamente.
+- La base de datos **no entrega** a los visitantes el código, el vendedor, la disponibilidad (en ropa y en objetos) ni el nombre de los números, aunque consulten la API directamente.
 - Un producto vendido no puede quedar visible (lo impone la base de datos, no solo el panel).
 - Las fotos reales las subes tú desde el panel.

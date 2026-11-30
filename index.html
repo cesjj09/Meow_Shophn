@@ -23,6 +23,7 @@
       <nav class="menu" id="menu" aria-label="Principal">
         <a href="#inicio">Inicio</a>
         <a href="#catalogo">Catálogo</a>
+        <a href="#otros">Otros producto</a>
         <a href="#quienes-somos">Quiénes somos</a>
         <a href="#contacto">Contáctanos</a>
       </nav>
@@ -86,6 +87,24 @@
         </div>
       </div>
     </section>
+    <!-- Otros producto -->
+    <section class="seccion catalogo" id="otros" aria-labelledby="t-otros">
+      <div class="container">
+        <h2 id="t-otros">Otros producto</h2>
+        <p class="seccion-sub">Objetos y artículos variados. Toca uno para ver sus fotos y comprarlo por WhatsApp.</p>
+        <div id="aviso-o"></div>
+
+        <form class="buscador" id="buscador-o" role="search">
+          <div class="campo nombre"><label for="o-nombre">Nombre</label><input id="o-nombre" type="search" placeholder="Buscar por nombre…" autocomplete="off"></div>
+          <div class="campo num"><label for="o-max">Precio máximo</label><input id="o-max" type="number" min="0" step="1" inputmode="decimal" placeholder="Sin límite"></div>
+          <button class="btn sec" type="button" id="o-reset">Restablecer</button>
+        </form>
+
+        <div class="chips" id="chips-o" role="group" aria-label="Categorías de otros productos"></div>
+        <div class="productos" id="productos-o" aria-live="polite"></div>
+      </div>
+    </section>
+
     <!-- Valores -->
     <section class="seccion" aria-labelledby="t-valores">
       <div class="container">
@@ -133,7 +152,7 @@
           <p id="m-desc"></p>
           <dl class="datos">
             <div><dt>Categorías</dt><dd id="m-cats"></dd></div>
-            <div><dt>Sexo</dt><dd id="m-sexo"></dd></div>
+            <div id="m-sexo-wrap"><dt>Sexo</dt><dd id="m-sexo"></dd></div>
             <div><dt>Estado</dt><dd id="m-estado"></dd></div>
             <div><dt>Unidades</dt><dd id="m-unidades"></dd></div>
             <div id="m-talla-wrap"><dt>Talla</dt><dd><span id="m-talla-txt"></span><select id="m-talla" aria-label="Talla" hidden></select></dd></div>

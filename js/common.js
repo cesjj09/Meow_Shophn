@@ -76,7 +76,9 @@
   // El código interno (SKU) es secreto para los clientes. El producto se identifica
   // por nombre + enlace directo + foto; el vendedor ve el código al abrir el enlace con su sesión.
   function mensajeWhatsApp(p, talla, colores) {
-    const enlace = `${cfg.SITE_URL}?p=${encodeURIComponent(p.id)}#catalogo`;
+    const enlace = p.tipo === "obj"
+      ? `${cfg.SITE_URL}?o=${encodeURIComponent(p.id)}#otros`
+      : `${cfg.SITE_URL}?p=${encodeURIComponent(p.id)}#catalogo`;
     const foto = p.imagenes?.[0] ? urlSegura(p.imagenes[0]) : "";
     return [
       "¡Hola, Meow Shop HN! 🐾 Me interesa este producto:",

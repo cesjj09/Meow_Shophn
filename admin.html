@@ -34,6 +34,10 @@
         <div class="tabs">
           <button class="chip" id="tab-prod" type="button" aria-pressed="true">Productos</button>
           <button class="chip" id="tab-cat" type="button" aria-pressed="false">Categorías</button>
+          <button class="chip" id="tab-obj" type="button" aria-pressed="false">Otros producto</button>
+          <button class="chip" id="tab-cat2" type="button" aria-pressed="false">Categorías 2</button>
+          <button class="chip" id="tab-vr" type="button" aria-pressed="false">Venta de Ropa</button>
+          <button class="chip" id="tab-vo" type="button" aria-pressed="false">Venta de Objeto</button>
           <button class="chip" id="tab-aj" type="button" aria-pressed="false">Ajustes</button>
         </div>
         <button class="btn" id="nuevo" type="button">+ Nuevo producto</button>
@@ -44,6 +48,40 @@
           <thead><tr><th>Foto</th><th>Código</th><th>Producto</th><th>Categorías</th><th>Sexo</th><th>Vendedor</th><th>Estado</th><th>Unid.</th><th>Precio</th><th>Situación</th><th>Acciones</th></tr></thead>
           <tbody id="filas"></tbody>
         </table>
+      </div>
+
+      <div id="sec-obj" class="tabla-wrap" hidden>
+        <table>
+          <thead><tr><th>Foto</th><th>Código</th><th>Objeto</th><th>Categorías</th><th>Vendedor</th><th>Estado</th><th>Unid.</th><th>Precio</th><th>Situación</th><th>Acciones</th></tr></thead>
+          <tbody id="filas-obj"></tbody>
+        </table>
+      </div>
+
+      <div id="sec-cat2" hidden>
+        <p class="ayuda" style="margin:0 0 8px">Estas categorías son solo para «Otros producto».</p>
+        <form id="form-cat2" class="panel-barra" style="justify-content:flex-start">
+          <input id="cat2-nombre" placeholder="Nueva categoría" maxlength="60" required style="max-width:280px">
+          <button class="btn" type="submit">Agregar</button>
+        </form>
+        <div class="tabla-wrap"><table style="min-width:0"><thead><tr><th>Categoría</th><th>Acciones</th></tr></thead><tbody id="filas-cat2"></tbody></table></div>
+      </div>
+
+      <div id="sec-vr" hidden>
+        <p class="ayuda" style="margin:0 0 8px">Prendas marcadas como «Vendido». Se actualiza al cambiar la disponibilidad.</p>
+        <div class="panel-barra" style="justify-content:flex-start">
+          <select id="vr-vendedor" aria-label="Filtrar por vendedor" style="max-width:240px"></select>
+          <strong id="vr-resumen"></strong>
+        </div>
+        <div class="tabla-wrap"><table style="min-width:0"><thead><tr><th>Foto</th><th>Código</th><th>Producto</th><th>Vendedor</th><th>Unid.</th><th>Precio</th><th>Acciones</th></tr></thead><tbody id="vr-filas"></tbody></table></div>
+      </div>
+
+      <div id="sec-vo" hidden>
+        <p class="ayuda" style="margin:0 0 8px">Objetos marcados como «Vendido». Se actualiza al cambiar la disponibilidad.</p>
+        <div class="panel-barra" style="justify-content:flex-start">
+          <select id="vo-vendedor" aria-label="Filtrar por vendedor" style="max-width:240px"></select>
+          <strong id="vo-resumen"></strong>
+        </div>
+        <div class="tabla-wrap"><table style="min-width:0"><thead><tr><th>Foto</th><th>Código</th><th>Objeto</th><th>Vendedor</th><th>Unid.</th><th>Precio</th><th>Acciones</th></tr></thead><tbody id="vo-filas"></tbody></table></div>
       </div>
 
       <div id="sec-aj" hidden>
@@ -79,7 +117,7 @@
         </div>
         <div class="fila">
           <div><label for="f-precio">Precio (L) *</label><input id="f-precio" type="number" min="0" step="0.01" required></div>
-          <div>
+          <div id="w-sexo">
             <label for="f-sexo">Sexo</label>
             <select id="f-sexo">
               <option>Unisex</option><option>Mujer</option><option>Hombre</option><option>Niña</option><option>Niño</option>
@@ -89,9 +127,9 @@
         <div class="fila">
           <div><label for="f-estado">Estado del producto *</label><select id="f-estado" required></select></div>
           <div><label for="f-unidades">Unidades *</label>
-            <label class="check-linea"><input id="f-unica" type="checkbox" checked> Prenda única</label>
+            <label class="check-linea"><input id="f-unica" type="checkbox" checked> <span id="f-unica-txt">Prenda única</span></label>
             <input id="f-unidades" type="number" min="1" step="1" value="1" inputmode="numeric" required disabled>
-            <span class="ayuda">Si es prenda única, las unidades son siempre 1. Desmarca para indicar cuántas hay.</span></div>
+            <span class="ayuda">Si es única, las unidades son siempre 1. Desmarca para indicar cuántas hay.</span></div>
         </div>
         <div>
           <label id="f-cats-label">Categorías</label>
@@ -99,7 +137,7 @@
           <div class="ayuda">Puedes marcar varias. Si falta una, créala en la pestaña Categorías.</div>
         </div>
         <div><label for="f-desc">Descripción</label><textarea id="f-desc" rows="3" maxlength="1500"></textarea></div>
-        <div class="fila">
+        <div class="fila" id="fila-ropa">
           <div>
             <label for="f-talla">Talla</label>
             <select id="f-talla"></select>

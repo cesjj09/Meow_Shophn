@@ -11,11 +11,22 @@
   const ESTADOS = ["Nuevo", "Semi-nuevo", "Buen estado"];
   const TALLAS = ["<XS", "XS", "S", "M", "L", "XL", ">XL"];
 
-  let productos = [];
-  let categorias = [];
+  // Dos tipos de producto con la misma interfaz: ropa (productos) y objetos (producto_2).
+  // Los objetos se normalizan al cargar a la misma forma que la ropa y se traducen al guardar.
+  const T = {
+    ropa: { tabla: "productos", id: "id", sku: "sku", activo: "activo", disp: "disponible", num: "numero_id",
+      estado: "estado_producto", fotos: "imagenes", join: "producto_categorias", catTabla: "categorias",
+      sel: "*, producto_categorias(categoria_id)", filas: "filas", catFilas: "filas-cat", catForm: "form-cat", catInput: "cat-nombre",
+      conRopa: true, uno: "Prenda única", titulo: "producto" },
+    obj: { tabla: "producto_2", id: "id_producto2", sku: "codigo", activo: "visibilidad", disp: "disponibilidad", num: "configuracion",
+      estado: "estado", fotos: "foto", join: "producto2_categoria2", catTabla: "categoria2",
+      sel: "*, producto2_categoria2(categoria_id)", filas: "filas-obj", catFilas: "filas-cat2", catForm: "form-cat2", catInput: "cat2-nombre",
+      conRopa: false, uno: "Objeto único", titulo: "objeto" }
+  };
+  const D = { ropa: { prods: [], cats: [], editCat: null }, obj: { prods: [], cats: [], editCat: null } };
+  let tipoForm = "ropa"; // tipo del formulario abierto
   let numeros = [];      // [{ id, nombre, numero }] ordenados por id; el primero es el principal
   let editandoId = null;
-  let editandoCat = null;
   let editandoNum = null;
   let visibleAntes = true; // para restaurar "Visible" si se desmarca "Vendido"
   let fotosForm = [];      // [{ tipo: "url"|"file", src, file? }] en el orden que se mostrará
@@ -131,29 +142,44 @@
   });
 
   // ---------- Datos ----------
+  function normalizar(t, x) {
+    const c = T[t];
+    const base = { ...x, id: x[c.id], sku: x[c.sku], activo: x[c.activo], disponible: x[c.disp], numero_id: x[c.num],
+      estado_producto: x[c.estado], imagenes: x[c.fotos], cats: (x[c.join] || []).map((r) => r.categoria_id), tipo: t };
+    if (!c.conRopa) { base.sexo = ""; base.tallas = []; base.colores = []; }
+    return base;
+  }
+
+  // Se vuelve a leer todo después de cada cambio, así las pestañas de ventas siempre están al día.
   async function cargar() {
-    const [c, p, n] = await Promise.all([
+    const [c, p, c2, p2, n] = await Promise.all([
       db.from("categorias").select("*").order("nombre"),
-      db.from("productos").select("*, producto_categorias(categoria_id)").order("created_at", { ascending: false }),
+      db.from("productos").select(T.ropa.sel).order("created_at", { ascending: false }),
+      db.from("categoria2").select("*").order("nombre"),
+      db.from("producto_2").select(T.obj.sel).order("created_at", { ascending: false }),
       db.from("numeros_whatsapp").select("*").order("id")
     ]);
-    const fallo = c.error || p.error || n.error;
+    const fallo = c.error || p.error || c2.error || p2.error || n.error;
     if (fallo) { toast("Error al cargar: " + explicarError(fallo, "cargar")); return; }
-    categorias = c.data;
+    D.ropa.cats = c.data; D.obj.cats = c2.data;
     numeros = n.data;
-    productos = p.data.map((x) => ({ ...x, cats: (x.producto_categorias || []).map((r) => r.categoria_id) }));
-    pintarProductos();
-    pintarCategorias();
+    D.ropa.prods = p.data.map((x) => normalizar("ropa", x));
+    D.obj.prods = p2.data.map((x) => normalizar("obj", x));
+    pintarProductos("ropa"); pintarProductos("obj");
+    pintarCategorias("ropa"); pintarCategorias("obj");
+    pintarVentas();
     pintarNumeros();
   }
 
-  const nombreCat = (id) => categorias.find((c) => c.id === id)?.nombre || "";
+  const nombreCat = (t, id) => D[t].cats.find((c) => c.id === id)?.nombre || "";
   const portadaDe = (p) => ((p.imagenes || []).map(urlSegura).filter(Boolean)[0]) || placeholder;
   const verNumero = (n) => `+${n.numero}`;
 
-  function pintarProductos() {
-    $("filas").innerHTML = productos.length
-      ? productos.map((p) => {
+  function pintarProductos(t) {
+    const c = T[t], prods = D[t].prods, caja = $(c.filas);
+    const col = c.conRopa ? 11 : 10;
+    caja.innerHTML = prods.length
+      ? prods.map((p) => {
         const situacion = !p.disponible
           ? `<span class="insignia off">Vendido</span>`
           : `<span class="insignia ${p.activo ? "" : "off"}">${p.activo ? "Visible" : "Oculto"}</span>`;
@@ -162,8 +188,8 @@
           <td><img src="${esc(portadaDe(p))}" alt=""></td>
           <td>${esc(p.sku)}</td>
           <td>${esc(p.nombre)}<div class="ayuda">${(p.imagenes || []).length} foto(s)</div></td>
-          <td>${esc(p.cats.map(nombreCat).filter(Boolean).join(", ") || "—")}</td>
-          <td>${esc(p.sexo)}</td>
+          <td>${esc(p.cats.map((id) => nombreCat(t, id)).filter(Boolean).join(", ") || "—")}</td>
+          ${c.conRopa ? `<td>${esc(p.sexo)}</td>` : ""}
           <td>${esc(p.vendedor || "—")}</td>
           <td>${esc(p.estado_producto)}</td>
           <td>${esc(p.unidades)}</td>
@@ -175,26 +201,51 @@
           </td>
         </tr>`;
       }).join("")
-      : `<tr><td colspan="11">Aún no hay productos.</td></tr>`;
-    $("filas").querySelectorAll("[data-edit]").forEach((b) =>
-      b.addEventListener("click", () => abrirForm(b.dataset.edit)));
-    $("filas").querySelectorAll("[data-del]").forEach((b) =>
-      b.addEventListener("click", () => eliminarProducto(b.dataset.del)));
+      : `<tr><td colspan="${col}">Aún no hay ${t === "ropa" ? "productos" : "objetos"}.</td></tr>`;
+    caja.querySelectorAll("[data-edit]").forEach((b) => b.addEventListener("click", () => abrirForm(t, b.dataset.edit)));
+    caja.querySelectorAll("[data-del]").forEach((b) => b.addEventListener("click", () => eliminarProducto(t, b.dataset.del)));
+  }
+
+  // ---------- Ventas: solo lo marcado como "Vendido", con filtro por vendedor ----------
+  function pintarVentas() {
+    for (const [t, pre] of [["ropa", "vr"], ["obj", "vo"]]) {
+      const filtro = $(`${pre}-vendedor`).value;
+      const vendidos = D[t].prods.filter((p) => !p.disponible && (!filtro || p.vendedor === filtro));
+      const total = vendidos.reduce((a, p) => a + Number(p.precio) * Number(p.unidades || 1), 0);
+      $(`${pre}-resumen`).textContent = `${vendidos.length} vendido(s)${filtro ? ` de ${filtro}` : ""} · Total: ${precio(total)}`;
+      const caja = $(`${pre}-filas`);
+      caja.innerHTML = vendidos.length
+        ? vendidos.map((p) => `
+          <tr>
+            <td><img src="${esc(portadaDe(p))}" alt=""></td>
+            <td>${esc(p.sku)}</td>
+            <td>${esc(p.nombre)}</td>
+            <td>${esc(p.vendedor || "—")}</td>
+            <td>${esc(p.unidades)}</td>
+            <td>${esc(precio(p.precio))}</td>
+            <td class="acciones"><button class="btn sec chico" type="button" data-edit="${esc(p.id)}">Editar</button></td>
+          </tr>`).join("")
+        : `<tr><td colspan="7">No hay ventas${filtro ? " de este vendedor" : ""}.</td></tr>`;
+      caja.querySelectorAll("[data-edit]").forEach((b) => b.addEventListener("click", () => abrirForm(t, b.dataset.edit)));
+    }
+  }
+  for (const pre of ["vr", "vo"]) {
+    $(`${pre}-vendedor`).innerHTML = `<option value="">Todos los vendedores</option>` + VENDEDORES.map((v) => `<option>${esc(v)}</option>`).join("");
+    $(`${pre}-vendedor`).addEventListener("change", pintarVentas);
   }
 
   // ---------- Pestañas ----------
+  const TABS = ["prod", "cat", "obj", "cat2", "vr", "vo", "aj"];
   function pestana(cual) {
-    $("sec-prod").hidden = cual !== "prod";
-    $("sec-cat").hidden = cual !== "cat";
-    $("sec-aj").hidden = cual !== "aj";
-    $("nuevo").hidden = cual !== "prod";
-    $("tab-prod").setAttribute("aria-pressed", String(cual === "prod"));
-    $("tab-cat").setAttribute("aria-pressed", String(cual === "cat"));
-    $("tab-aj").setAttribute("aria-pressed", String(cual === "aj"));
+    TABS.forEach((x) => {
+      $("sec-" + x).hidden = x !== cual;
+      $("tab-" + x).setAttribute("aria-pressed", String(x === cual));
+    });
+    $("nuevo").hidden = cual !== "prod" && cual !== "obj";
+    $("nuevo").textContent = cual === "obj" ? "+ Nuevo objeto" : "+ Nuevo producto";
+    if (cual === "vr" || cual === "vo") cargar(); // al abrir, siempre muestra lo último
   }
-  $("tab-prod").addEventListener("click", () => pestana("prod"));
-  $("tab-cat").addEventListener("click", () => pestana("cat"));
-  $("tab-aj").addEventListener("click", () => pestana("aj"));
+  TABS.forEach((x) => $("tab-" + x).addEventListener("click", () => pestana(x)));
 
   // Enter guarda y Escape cancela dentro de una fila en edición
   function atajosFila(fila, guardar, cancelar) {
@@ -205,28 +256,28 @@
   }
 
   // ---------- Categorías (se puede editar solo el nombre) ----------
-  function pintarCategorias() {
-    $("filas-cat").innerHTML = categorias.length
-      ? categorias.map((c) => editandoCat === c.id
+  function pintarCategorias(t) {
+    const c = T[t], d = D[t], box = $(c.catFilas);
+    box.innerHTML = d.cats.length
+      ? d.cats.map((x) => d.editCat === x.id
         ? `<tr data-fila-cat>
-             <td><input value="${esc(c.nombre)}" maxlength="60" aria-label="Nombre de la categoría"></td>
+             <td><input value="${esc(x.nombre)}" maxlength="60" aria-label="Nombre de la categoría"></td>
              <td class="acciones">
-               <button class="btn chico" type="button" data-savecat="${esc(c.id)}">Guardar</button>
+               <button class="btn chico" type="button" data-savecat>Guardar</button>
                <button class="btn sec chico" type="button" data-cancelcat>Cancelar</button>
              </td></tr>`
-        : `<tr><td>${esc(c.nombre)}</td>
+        : `<tr><td>${esc(x.nombre)}</td>
              <td class="acciones">
-               <button class="btn sec chico" type="button" data-editcat="${esc(c.id)}">Editar nombre</button>
-               <button class="btn peligro chico" type="button" data-delcat="${esc(c.id)}">Eliminar</button>
+               <button class="btn sec chico" type="button" data-editcat="${esc(x.id)}">Editar nombre</button>
+               <button class="btn peligro chico" type="button" data-delcat="${esc(x.id)}">Eliminar</button>
              </td></tr>`).join("")
       : `<tr><td colspan="2">Aún no hay categorías.</td></tr>`;
-    const box = $("filas-cat");
-    box.querySelectorAll("[data-editcat]").forEach((b) => b.addEventListener("click", () => { editandoCat = Number(b.dataset.editcat); pintarCategorias(); }));
-    box.querySelectorAll("[data-delcat]").forEach((b) => b.addEventListener("click", () => eliminarCategoria(Number(b.dataset.delcat))));
+    box.querySelectorAll("[data-editcat]").forEach((b) => b.addEventListener("click", () => { d.editCat = Number(b.dataset.editcat); pintarCategorias(t); }));
+    box.querySelectorAll("[data-delcat]").forEach((b) => b.addEventListener("click", () => eliminarCategoria(t, Number(b.dataset.delcat))));
     const fila = box.querySelector("[data-fila-cat]");
     if (fila) {
-      const cancelar = () => { editandoCat = null; pintarCategorias(); };
-      const guardar = () => guardarCategoria(editandoCat, fila.querySelector("input").value);
+      const cancelar = () => { d.editCat = null; pintarCategorias(t); };
+      const guardar = () => guardarCategoria(t, d.editCat, fila.querySelector("input").value);
       fila.querySelector("[data-savecat]").addEventListener("click", guardar);
       fila.querySelector("[data-cancelcat]").addEventListener("click", cancelar);
       atajosFila(fila, guardar, cancelar);
@@ -234,38 +285,41 @@
     }
   }
 
-  async function guardarCategoria(id, valor) {
+  async function guardarCategoria(t, id, valor) {
+    const c = T[t], d = D[t];
     const nombre = valor.trim();
-    const actual = categorias.find((c) => c.id === id);
+    const actual = d.cats.find((x) => x.id === id);
     if (nombre.length < 2 || nombre.length > 60) { toast("El nombre debe tener entre 2 y 60 caracteres"); return; }
-    if (actual && actual.nombre === nombre) { editandoCat = null; pintarCategorias(); return; }
-    const { error } = await db.from("categorias").update({ nombre }).eq("id", id);
+    if (actual && actual.nombre === nombre) { d.editCat = null; pintarCategorias(t); return; }
+    const { error } = await db.from(c.catTabla).update({ nombre }).eq("id", id);
     if (error) {
       toast(error.code === "23505" ? "Ya existe una categoría con ese nombre" : "No se pudo renombrar: " + explicarError(error, "renombrar categoría"));
       return;
     }
-    editandoCat = null;
+    d.editCat = null;
     toast("Nombre de categoría actualizado");
     await cargar();
   }
 
-  $("form-cat").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const nombre = $("cat-nombre").value.trim();
-    if (!nombre) return;
-    const { error } = await db.from("categorias").insert({ nombre });
-    if (error) {
-      toast(error.code === "23505" ? "Ya existe una categoría con ese nombre" : "No se pudo agregar: " + explicarError(error, "agregar categoría"));
-      return;
-    }
-    $("cat-nombre").value = "";
-    toast("Categoría agregada");
-    await cargar();
-  });
+  for (const t of ["ropa", "obj"]) {
+    $(T[t].catForm).addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const nombre = $(T[t].catInput).value.trim();
+      if (!nombre) return;
+      const { error } = await db.from(T[t].catTabla).insert({ nombre });
+      if (error) {
+        toast(error.code === "23505" ? "Ya existe una categoría con ese nombre" : "No se pudo agregar: " + explicarError(error, "agregar categoría"));
+        return;
+      }
+      $(T[t].catInput).value = "";
+      toast("Categoría agregada");
+      await cargar();
+    });
+  }
 
-  async function eliminarCategoria(id) {
+  async function eliminarCategoria(t, id) {
     if (!confirm("¿Eliminar esta categoría? Los productos dejarán de tenerla.")) return;
-    const { error } = await db.from("categorias").delete().eq("id", id);
+    const { error } = await db.from(T[t].catTabla).delete().eq("id", id);
     if (error) { toast("No se pudo eliminar: " + explicarError(error, "eliminar categoría")); return; }
     toast("Categoría eliminada");
     await cargar();
@@ -341,7 +395,7 @@
 
   async function eliminarNumero(id) {
     if (numeros.length <= 1) { toast("Debe quedar al menos un número"); return; }
-    const usados = productos.filter((p) => p.numero_id === id).length;
+    const usados = [...D.ropa.prods, ...D.obj.prods].filter((p) => p.numero_id === id).length;
     const aviso = usados
       ? `¿Eliminar este número? ${usados} producto(s) lo usan y pasarán al número principal.`
       : "¿Eliminar este número?";
@@ -422,15 +476,20 @@
   }
   $("f-disp").addEventListener("change", () => aplicarDisponibilidad(false));
 
-  function abrirForm(id) {
+  function abrirForm(t, id) {
+    tipoForm = t;
+    const c = T[t];
     editandoId = id || null;
-    const p = productos.find((x) => x.id === id);
+    const p = D[t].prods.find((x) => x.id === id);
     mostrarError("f-error", "");
-    $("f-titulo").textContent = p ? "Editar producto" : "Nuevo producto";
-    $("f-cats").innerHTML = categorias.length
-      ? categorias.map((c) => `
-          <label><input type="checkbox" value="${esc(c.id)}" ${p?.cats.includes(c.id) ? "checked" : ""}> ${esc(c.nombre)}</label>`).join("")
-      : `<span class="ayuda">Aún no hay categorías. Crea una en la pestaña Categorías.</span>`;
+    $("f-titulo").textContent = `${p ? "Editar" : "Nuevo"} ${c.titulo}`;
+    // Los objetos no llevan sexo, talla ni colores
+    ["w-sexo", "fila-ropa"].forEach((x) => { $(x).hidden = !c.conRopa; });
+    $("f-unica-txt").textContent = c.uno;
+    $("f-cats").innerHTML = D[t].cats.length
+      ? D[t].cats.map((x) => `
+          <label><input type="checkbox" value="${esc(x.id)}" ${p?.cats.includes(x.id) ? "checked" : ""}> ${esc(x.nombre)}</label>`).join("")
+      : `<span class="ayuda">Aún no hay categorías. Crea una en la pestaña ${t === "ropa" ? "Categorías" : "Categorías 2"}.</span>`;
     $("f-nombre").value = p?.nombre || "";
     $("f-sku").value = p?.sku || "";
     $("f-precio").value = p?.precio ?? "";
@@ -473,7 +532,7 @@
   }
   function cerrarForm() { $("modal").classList.remove("abierto"); }
 
-  $("nuevo").addEventListener("click", () => abrirForm(null));
+  $("nuevo").addEventListener("click", () => abrirForm($("tab-obj").getAttribute("aria-pressed") === "true" ? "obj" : "ropa", null));
   $("f-cancelar").addEventListener("click", cerrarForm);
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") cerrarForm(); });
 
@@ -519,7 +578,8 @@
     $("f-guardar").disabled = true;
     $("f-guardar").textContent = "Guardando…";
     const subidas = []; // fotos recién subidas (se borran si falla el guardado)
-    const anteriores = editandoId ? (productos.find((x) => x.id === editandoId)?.imagenes || []) : [];
+    const t = tipoForm, c = T[t];
+    const anteriores = editandoId ? (D[t].prods.find((x) => x.id === editandoId)?.imagenes || []) : [];
     try {
       const nombre = $("f-nombre").value.trim();
       const precioNum = Number($("f-precio").value);
@@ -548,38 +608,40 @@
         nombre,
         descripcion: $("f-desc").value.trim(),
         precio: precioNum,
-        sexo: $("f-sexo").value,
-        estado_producto: $("f-estado").value,
         unidades,
-        tallas: talla ? [talla] : [],
-        colores: lista($("f-colores").value),
-        imagenes,
         vendedor: $("f-vendedor").value,
-        numero_id: $("f-numero").value ? Number($("f-numero").value) : null,
-        disponible,
-        activo: disponible ? $("f-activo").checked : false
+        [c.estado]: $("f-estado").value,
+        [c.fotos]: imagenes,
+        [c.num]: $("f-numero").value ? Number($("f-numero").value) : null,
+        [c.disp]: disponible,
+        [c.activo]: disponible ? $("f-activo").checked : false
       };
+      if (c.conRopa) {
+        datos.sexo = $("f-sexo").value;
+        datos.tallas = talla ? [talla] : [];
+        datos.colores = lista($("f-colores").value);
+      }
       const sku = $("f-sku").value.trim();
-      if (sku) datos.sku = sku;
+      if (sku) datos[c.sku] = sku;
 
       $("f-guardar").textContent = "Guardando…";
       let id = editandoId;
       if (editandoId) {
-        const { error } = await db.from("productos").update(datos).eq("id", editandoId);
+        const { error } = await db.from(c.tabla).update(datos).eq(c.id, editandoId);
         if (error) throw new Error(error.code === "23505" ? "Ese código (SKU) ya existe." : "No se pudo guardar: " + explicarError(error, "actualizar producto"));
       } else {
-        const { data, error } = await db.from("productos").insert(datos).select("id").single();
+        const { data, error } = await db.from(c.tabla).insert(datos).select(c.id).single();
         if (error) throw new Error(error.code === "23505" ? "Ese código (SKU) ya existe." : "No se pudo guardar: " + explicarError(error, "crear producto"));
-        id = data.id;
+        id = data[c.id];
       }
       subidas.length = 0; // el producto ya referencia las fotos: no borrarlas
 
       // 3) Categorías del producto
       const marcadas = [...$("f-cats").querySelectorAll("input:checked")].map((i) => Number(i.value));
-      const { error: eDel } = await db.from("producto_categorias").delete().eq("producto_id", id);
+      const { error: eDel } = await db.from(c.join).delete().eq("producto_id", id);
       if (eDel) throw new Error("El producto se guardó, pero fallaron las categorías: " + explicarError(eDel, "limpiar categorías"));
       if (marcadas.length) {
-        const { error: eIns } = await db.from("producto_categorias").insert(marcadas.map((c) => ({ producto_id: id, categoria_id: c })));
+        const { error: eIns } = await db.from(c.join).insert(marcadas.map((c) => ({ producto_id: id, categoria_id: c })));
         if (eIns) throw new Error("El producto se guardó, pero fallaron las categorías: " + explicarError(eIns, "guardar categorías"));
       }
 
@@ -599,10 +661,11 @@
     }
   });
 
-  async function eliminarProducto(id) {
-    const p = productos.find((x) => x.id === id);
+  async function eliminarProducto(t, id) {
+    const c = T[t];
+    const p = D[t].prods.find((x) => x.id === id);
     if (!p || !confirm(`¿Eliminar "${p.nombre}"? Esta acción no se puede deshacer.`)) return;
-    const { error } = await db.from("productos").delete().eq("id", id);
+    const { error } = await db.from(c.tabla).delete().eq(c.id, id);
     if (error) { toast("No se pudo eliminar: " + explicarError(error, "eliminar producto")); return; }
     await borrarImagenes(p.imagenes);
     toast("Producto eliminado");
