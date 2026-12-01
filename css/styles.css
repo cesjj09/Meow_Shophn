@@ -309,7 +309,7 @@ label { font-weight: 700; font-size: .85rem; display: block; margin-bottom: 4px;
 .about h3 + p { font-style: italic; font-weight: 600; }
 .about .imagen-box { display: grid; place-items: center; }
 .about .imagen-box img {
-  width: min(460px, 100%); height: auto; border-radius: 22px; box-shadow: 0 18px 40px rgba(127, 29, 29, .3), 0 4px 10px rgba(127, 29, 29, .2);
+  width: min(480px, 100%); height: auto; filter: drop-shadow(0 14px 18px rgba(127, 29, 29, .28)); /* imagen con fondo transparente */
 }
 @media (max-width: 860px) { .about { grid-template-columns: 1fr; gap: 28px; } }
 

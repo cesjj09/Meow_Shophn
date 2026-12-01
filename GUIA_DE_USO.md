@@ -69,7 +69,7 @@ Al terminar, `Cerrar sesión`, sobre todo en equipos compartidos.
 **Lo que debes hacer tú**
 1. GitHub > Settings > Pages: marca **Enforce HTTPS**.
 2. Supabase > Authentication > Sign In / Providers > Email: desactiva **Allow new users to sign up**.
-3. Supabase > Authentication > Passwords: activa **Leaked password protection** (si tu plan lo permite) y usa una contraseña larga y única.
+3. «Leaked password protection» de Supabase solo existe en el plan Pro; en el plan gratuito no aparece. Mientras tanto, usa una contraseña larga y única para el administrador.
 4. Si algún día se filtra tu contraseña de admin: cámbiala en Supabase > Authentication > Users.
 5. Nunca pegues claves `service_role` ni secret en ningún archivo ni chat.
 
