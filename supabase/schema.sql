@@ -75,10 +75,31 @@ drop trigger if exists productos_updated_at on public.productos;
 create trigger productos_updated_at before update on public.productos
   for each row execute function public.set_updated_at();
 
-create or replace function public.is_admin() returns boolean
+-- is_admin vive en el esquema "private" (no expuesto por la API REST), así nadie puede
+-- llamarla desde fuera como /rest/v1/rpc/is_admin. Las políticas sí pueden usarla.
+create schema if not exists private;
+grant usage on schema private to anon, authenticated;
+
+create or replace function private.is_admin() returns boolean
 language sql stable security definer set search_path = public as $$
   select exists (select 1 from public.admins where user_id = auth.uid());
 $$;
+revoke all on function private.is_admin() from public;
+grant execute on function private.is_admin() to anon, authenticated;
+
+-- Validadores usados por las restricciones de abajo (validación en el servidor)
+create or replace function private.textos_ok(arr text[], max_items int, max_len int) returns boolean
+language sql immutable set search_path = '' as $$
+  select coalesce(cardinality(arr), 0) <= max_items
+     and not exists (select 1 from unnest(arr) x where x is null or char_length(btrim(x)) = 0 or char_length(x) > max_len);
+$$;
+create or replace function private.urls_https(arr text[], max_items int) returns boolean
+language sql immutable set search_path = '' as $$
+  select coalesce(cardinality(arr), 0) <= max_items
+     and not exists (select 1 from unnest(arr) x where x is null or (char_length(x) > 600 or x !~* '^https://[^[:space:]<>"'']+$'));
+$$;
+revoke all on function private.textos_ok(text[], int, int), private.urls_https(text[], int) from public;
+grant execute on function private.textos_ok(text[], int, int), private.urls_https(text[], int) to anon, authenticated;
 
 -- 3. Row Level Security (quién puede ver y escribir qué filas) -------------
 alter table public.categorias          enable row level security;
@@ -92,31 +113,31 @@ create policy "categorias_lectura_publica" on public.categorias
   for select using (true);
 drop policy if exists "categorias_admin_escritura" on public.categorias;
 create policy "categorias_admin_escritura" on public.categorias
-  for all using (public.is_admin()) with check (public.is_admin());
+  for all using (private.is_admin()) with check (private.is_admin());
 
 drop policy if exists "numeros_lectura_publica" on public.numeros_whatsapp;
 create policy "numeros_lectura_publica" on public.numeros_whatsapp
   for select using (true);
 drop policy if exists "numeros_admin_escritura" on public.numeros_whatsapp;
 create policy "numeros_admin_escritura" on public.numeros_whatsapp
-  for all using (public.is_admin()) with check (public.is_admin());
+  for all using (private.is_admin()) with check (private.is_admin());
 
 -- Los visitantes solo ven productos activos (un producto vendido nunca está activo)
 drop policy if exists "productos_lectura_publica" on public.productos;
 create policy "productos_lectura_publica" on public.productos
-  for select using (activo = true or public.is_admin());
+  for select using (activo = true or private.is_admin());
 drop policy if exists "productos_admin_escritura" on public.productos;
 create policy "productos_admin_escritura" on public.productos
-  for all using (public.is_admin()) with check (public.is_admin());
+  for all using (private.is_admin()) with check (private.is_admin());
 
 drop policy if exists "pc_lectura_publica" on public.producto_categorias;
 create policy "pc_lectura_publica" on public.producto_categorias
   for select using (
-    exists (select 1 from public.productos p where p.id = producto_id and (p.activo = true or public.is_admin()))
+    exists (select 1 from public.productos p where p.id = producto_id and (p.activo = true or private.is_admin()))
   );
 drop policy if exists "pc_admin_escritura" on public.producto_categorias;
 create policy "pc_admin_escritura" on public.producto_categorias
-  for all using (public.is_admin()) with check (public.is_admin());
+  for all using (private.is_admin()) with check (private.is_admin());
 
 drop policy if exists "admins_ver_propio" on public.admins;
 create policy "admins_ver_propio" on public.admins
@@ -142,7 +163,6 @@ grant select on public.productos, public.numeros_whatsapp, public.admins to auth
 grant insert, update, delete on public.categorias, public.numeros_whatsapp, public.productos to authenticated;
 grant insert, delete on public.producto_categorias to authenticated;
 grant usage, select on sequence public.sku_seq to authenticated;
-grant execute on function public.is_admin() to anon, authenticated;
 
 -- 5. Storage para las fotos -----------------------------------------------
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
@@ -157,15 +177,15 @@ create policy "imagenes_lectura_publica" on storage.objects
 
 drop policy if exists "imagenes_admin_insertar" on storage.objects;
 create policy "imagenes_admin_insertar" on storage.objects
-  for insert with check (bucket_id = 'productos' and public.is_admin());
+  for insert with check (bucket_id = 'productos' and private.is_admin());
 
 drop policy if exists "imagenes_admin_actualizar" on storage.objects;
 create policy "imagenes_admin_actualizar" on storage.objects
-  for update using (bucket_id = 'productos' and public.is_admin());
+  for update using (bucket_id = 'productos' and private.is_admin());
 
 drop policy if exists "imagenes_admin_borrar" on storage.objects;
 create policy "imagenes_admin_borrar" on storage.objects
-  for delete using (bucket_id = 'productos' and public.is_admin());
+  for delete using (bucket_id = 'productos' and private.is_admin());
 
 -- 6. Número inicial (se administra desde el panel > Ajustes) ----------------
 insert into public.numeros_whatsapp (nombre, numero)
@@ -223,23 +243,23 @@ drop policy if exists "categoria2_lectura_publica" on public.categoria2;
 create policy "categoria2_lectura_publica" on public.categoria2 for select using (true);
 drop policy if exists "categoria2_admin_escritura" on public.categoria2;
 create policy "categoria2_admin_escritura" on public.categoria2
-  for all using (public.is_admin()) with check (public.is_admin());
+  for all using (private.is_admin()) with check (private.is_admin());
 
 drop policy if exists "producto2_lectura_publica" on public.producto_2;
 create policy "producto2_lectura_publica" on public.producto_2
-  for select using (visibilidad = true or public.is_admin());
+  for select using (visibilidad = true or private.is_admin());
 drop policy if exists "producto2_admin_escritura" on public.producto_2;
 create policy "producto2_admin_escritura" on public.producto_2
-  for all using (public.is_admin()) with check (public.is_admin());
+  for all using (private.is_admin()) with check (private.is_admin());
 
 drop policy if exists "p2c2_lectura_publica" on public.producto2_categoria2;
 create policy "p2c2_lectura_publica" on public.producto2_categoria2
   for select using (
-    exists (select 1 from public.producto_2 p where p.id_producto2 = producto_id and (p.visibilidad = true or public.is_admin()))
+    exists (select 1 from public.producto_2 p where p.id_producto2 = producto_id and (p.visibilidad = true or private.is_admin()))
   );
 drop policy if exists "p2c2_admin_escritura" on public.producto2_categoria2;
 create policy "p2c2_admin_escritura" on public.producto2_categoria2
-  for all using (public.is_admin()) with check (public.is_admin());
+  for all using (private.is_admin()) with check (private.is_admin());
 
 revoke all on public.categoria2, public.producto_2, public.producto2_categoria2 from anon, authenticated;
 grant select on public.categoria2, public.producto2_categoria2 to anon, authenticated;
@@ -250,6 +270,35 @@ grant select on public.producto_2 to authenticated;
 grant insert, update, delete on public.categoria2, public.producto_2 to authenticated;
 grant insert, delete on public.producto2_categoria2 to authenticated;
 grant usage, select on sequence public.pr_seq to authenticated;
+
+-- 9. Validación en el servidor (la base rechaza datos inválidos aunque se salten el panel) ---
+alter table public.categorias drop constraint if exists categorias_nombre_valido;
+alter table public.categorias add  constraint categorias_nombre_valido check (char_length(btrim(nombre)) >= 2 and nombre !~ '[<>]');
+alter table public.categoria2 drop constraint if exists categoria2_nombre_valido;
+alter table public.categoria2 add  constraint categoria2_nombre_valido check (char_length(btrim(nombre)) >= 2 and nombre !~ '[<>]');
+alter table public.numeros_whatsapp drop constraint if exists numeros_nombre_valido;
+alter table public.numeros_whatsapp add  constraint numeros_nombre_valido check (char_length(btrim(nombre)) >= 2 and nombre !~ '[<>]');
+
+alter table public.productos drop constraint if exists productos_valido;
+alter table public.productos add  constraint productos_valido check (
+  char_length(btrim(nombre)) >= 2 and nombre !~ '[<>]'
+  and precio <= 1000000 and unidades <= 10000
+  and sexo in ('Unisex','Mujer','Hombre','Niña','Niño')
+  and private.urls_https(imagenes, 8)
+  and private.textos_ok(tallas, 5, 20)
+  and private.textos_ok(colores, 10, 40)
+  and char_length(sku) <= 30
+);
+alter table public.producto_2 drop constraint if exists producto2_valido;
+alter table public.producto_2 add  constraint producto2_valido check (
+  char_length(btrim(nombre)) >= 2 and nombre !~ '[<>]'
+  and precio <= 1000000 and unidades <= 10000
+  and private.urls_https(foto, 8)
+  and char_length(codigo) <= 30
+);
+
+-- La función antigua (expuesta por la API) ya no se usa
+drop function if exists public.is_admin();
 
 -- 7. Dar permisos de administrador -----------------------------------------
 -- PASO MANUAL: primero crea el usuario en Supabase > Authentication > Users

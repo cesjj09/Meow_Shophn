@@ -94,6 +94,7 @@
       $("vista-login").hidden = true;
       $("vista-panel").hidden = false;
       $("quien").textContent = user.email;
+      reiniciarInactividad();
       await cargar();
     } else {
       if (user) {
@@ -107,9 +108,14 @@
     }
   }
 
+  // Protección contra fuerza bruta (además del límite que ya aplica Supabase en el servidor):
+  // tras 5 intentos fallidos se bloquea el formulario y el tiempo de espera crece.
+  let fallos = 0, bloqueadoHasta = 0;
   $("form-login").addEventListener("submit", async (e) => {
     e.preventDefault();
     mostrarError("login-error", "");
+    const falta = Math.ceil((bloqueadoHasta - Date.now()) / 1000);
+    if (falta > 0) { mostrarError("login-error", `Demasiados intentos. Espera ${falta} segundos.`); return; }
     $("btn-login").disabled = true;
     $("btn-login").textContent = "Entrando…";
     try {
@@ -119,12 +125,15 @@
       });
       if (error) {
         console.error("Error de login:", error);
+        fallos++;
+        if (fallos >= 5) { bloqueadoHasta = Date.now() + Math.min(900, 30 * 2 ** (fallos - 5)) * 1000; }
         mostrarError("login-error",
           /confirm/i.test(error.message)
             ? "Tu correo aún no está confirmado en Supabase."
-            : `No se pudo iniciar sesión: ${error.message}`);
+            : "Correo o contraseña incorrectos."); // mensaje genérico: no revela qué dato falló
         return;
       }
+      fallos = 0;
       $("pass").value = "";
       await mostrarSegunSesion();
     } catch (err) {
@@ -135,6 +144,20 @@
       $("btn-login").textContent = "Entrar";
     }
   });
+
+  // Cierre de sesión automático tras 20 minutos sin actividad
+  const INACTIVIDAD_MS = 20 * 60 * 1000;
+  let temporizador = null;
+  function reiniciarInactividad() {
+    clearTimeout(temporizador);
+    if ($("vista-panel").hidden) return;
+    temporizador = setTimeout(async () => {
+      await db.auth.signOut();
+      await mostrarSegunSesion();
+      mostrarError("login-error", "Tu sesión se cerró por inactividad.");
+    }, INACTIVIDAD_MS);
+  }
+  ["click", "keydown", "pointerdown", "touchstart"].forEach((ev) => document.addEventListener(ev, reiniciarInactividad, { passive: true }));
 
   $("salir").addEventListener("click", async () => {
     await db.auth.signOut();
@@ -151,7 +174,21 @@
   }
 
   // Se vuelve a leer todo después de cada cambio, así las pestañas de ventas siempre están al día.
-  async function cargar() {
+  // Tras un cambio se vuelve a leer todo, pero nunca dos lecturas a la vez: si hay una en curso, la nueva espera a que termine
+  // (así no se muestra un dato viejo). Las pestañas de ventas no vuelven a pedir si ya hay una carga en curso o es reciente.
+  let cargando = null, ultimaCarga = 0;
+  function cargar() {
+    const anterior = cargando;
+    const mia = (anterior ? anterior.catch(() => {}).then(cargarTodo) : cargarTodo())
+      .finally(() => { if (cargando === mia) cargando = null; ultimaCarga = Date.now(); });
+    cargando = mia;
+    return mia;
+  }
+  async function cargarTodo() {
+    if (!ultimaCarga) { // primera carga: filas "esqueleto" con efecto shimmer
+      const fila = (n) => `<tr class="sk-fila" aria-hidden="true"><td colspan="${n}"><span class="skeleton linea"></span></td></tr>`.repeat(4);
+      [["filas", 11], ["filas-obj", 10], ["vr-filas", 7], ["vo-filas", 7], ["filas-cat", 2], ["filas-cat2", 2]].forEach(([id, n]) => { $(id).innerHTML = fila(n); });
+    }
     const [c, p, c2, p2, n] = await Promise.all([
       db.from("categorias").select("*").order("nombre"),
       db.from("productos").select(T.ropa.sel).order("created_at", { ascending: false }),
@@ -243,7 +280,8 @@
     });
     $("nuevo").hidden = cual !== "prod" && cual !== "obj";
     $("nuevo").textContent = cual === "obj" ? "+ Nuevo objeto" : "+ Nuevo producto";
-    if (cual === "vr" || cual === "vo") cargar(); // al abrir, siempre muestra lo último
+    // Las ventas ya se actualizan tras cada cambio; solo se vuelve a pedir si pasaron más de 60 s (otro admin pudo cambiar algo)
+    if ((cual === "vr" || cual === "vo") && !cargando && Date.now() - ultimaCarga > 60000) cargar();
   }
   TABS.forEach((x) => $("tab-" + x).addEventListener("click", () => pestana(x)));
 
@@ -536,9 +574,10 @@
   $("f-cancelar").addEventListener("click", cerrarForm);
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") cerrarForm(); });
 
-  // Reduce la foto (máx. 1280 px) y la convierte a JPG para que siempre quepa en 2 MB.
+  // Reduce la foto (máx. 1280 px) y la convierte a WebP (o JPG si el navegador no sabe) para que quepa en 2 MB.
   async function prepararImagen(file) {
-    if (!file.type.startsWith("image/")) throw new Error("El archivo debe ser una imagen.");
+    if (!["image/jpeg", "image/png", "image/webp", "image/gif", "image/avif"].includes(file.type)) throw new Error("El archivo debe ser una imagen JPG, PNG o WebP.");
+    if (file.size > 25 * 1024 * 1024) throw new Error(`«${file.name}» pesa demasiado (máximo 25 MB antes de reducirla).`);
     let bmp;
     try {
       bmp = await createImageBitmap(file);
@@ -555,18 +594,21 @@
     ctx.fillRect(0, 0, w, h);
     ctx.drawImage(bmp, 0, 0, w, h);
     if (bmp.close) bmp.close();
-    for (const calidad of [0.85, 0.7, 0.5]) {
-      const blob = await new Promise((ok) => canvas.toBlob(ok, "image/jpeg", calidad));
-      if (blob && blob.size <= MAX_BYTES) return blob;
+    for (const tipo of ["image/webp", "image/jpeg"]) {
+      for (const calidad of [0.82, 0.7, 0.5]) {
+        const blob = await new Promise((ok) => canvas.toBlob(ok, tipo, calidad));
+        if (!blob || blob.type !== tipo) break; // el navegador no soporta este formato: pasa al siguiente
+        if (blob.size <= MAX_BYTES) return blob;
+      }
     }
     throw new Error(`La foto «${file.name}» sigue siendo demasiado pesada. Prueba con otra.`);
   }
 
   async function subirImagen(file) {
     const blob = await prepararImagen(file);
-    const ruta = `${crypto.randomUUID()}.jpg`;
+    const ruta = `${crypto.randomUUID()}.${blob.type === "image/webp" ? "webp" : "jpg"}`;
     const { error } = await db.storage.from(cfg.STORAGE_BUCKET).upload(ruta, blob, {
-      contentType: "image/jpeg", cacheControl: "31536000"
+      contentType: blob.type, cacheControl: "31536000"
     });
     if (error) throw new Error("No se pudo subir la foto: " + explicarError(error, "subir imagen"));
     return db.storage.from(cfg.STORAGE_BUCKET).getPublicUrl(ruta).data.publicUrl;

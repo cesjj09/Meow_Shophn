@@ -31,7 +31,7 @@
   function urlSegura(u) {
     try {
       const x = new URL(u);
-      return x.protocol === "https:" || x.protocol === "http:" ? x.href : "";
+      return x.protocol === "https:" ? x.href : ""; // solo https (nunca javascript:, data: ni http:)
     } catch { return ""; }
   }
 
@@ -57,13 +57,15 @@
   const respaldo = String(cfg.WHATSAPP_NUMBER).replace(/\D/g, "");
   let numeros = []; // [{ id, numero }] ordenados por id; el primero es el principal
 
-  async function cargarNumeros() {
-    if (!db) return numeros;
-    const { data, error } = await db.from("numeros_whatsapp").select("id,numero").order("id");
-    if (!error && data?.length) {
-      numeros = data.map((n) => ({ id: n.id, numero: String(n.numero).replace(/\D/g, "") }));
-    }
-    return numeros;
+  // Se pide una sola vez por página aunque varias partes del código la llamen (sin llamadas duplicadas)
+  let numerosPromesa = null;
+  function cargarNumeros() {
+    if (!db) return Promise.resolve(numeros);
+    numerosPromesa ??= db.from("numeros_whatsapp").select("id,numero").order("id").then(({ data, error }) => {
+      if (!error && data?.length) numeros = data.map((n) => ({ id: n.id, numero: String(n.numero).replace(/\D/g, "") }));
+      return numeros;
+    });
+    return numerosPromesa;
   }
 
   const numeroPrincipal = () => numeros[0]?.numero || respaldo;

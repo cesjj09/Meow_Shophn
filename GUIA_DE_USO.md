@@ -57,8 +57,23 @@ Al terminar, `Cerrar sesión`, sobre todo en equipos compartidos.
 6. GitHub Pages: Settings > Pages > Branch `main` / `/ (root)`.
 
 ## 4. Seguridad
-- Solo se usa la clave pública. La clave `service_role` nunca va en el repo.
-- Cualquiera puede leer el catálogo, pero solo los usuarios de la tabla `admins` pueden modificarlo.
-- La base de datos **no entrega** a los visitantes el código, el vendedor, la disponibilidad (en ropa y en objetos) ni el nombre de los números, aunque consulten la API directamente.
-- Un producto vendido no puede quedar visible (lo impone la base de datos, no solo el panel).
-- Las fotos reales las subes tú desde el panel.
+**Qué protege el sitio**
+- **Claves:** en el navegador solo hay la clave pública (publishable), que está hecha para eso. Lo que protege los datos son las reglas de la base de datos (RLS). La clave `service_role`/secret nunca va en el repo.
+- **Base de datos:** solo los usuarios de `admins` pueden escribir. Los visitantes no pueden leer código, vendedor, disponibilidad ni nombre de los números. La función `is_admin` está en un esquema privado, fuera de la API.
+- **Validación en el servidor:** la base rechaza nombres con `<` o `>`, precios/unidades fuera de rango, sexo no permitido, más de 8 fotos, fotos que no sean `https://`, tallas y colores demasiado largos o numerosos. Un producto vendido no puede quedar visible.
+- **XSS:** todo texto se escapa antes de mostrarse, las URLs de fotos solo pueden ser `https`, y una política CSP bloquea scripts en línea y de otros sitios.
+- **HTTPS:** el sitio se redirige a https y la CSP lo exige. Además activa «Enforce HTTPS» en GitHub (ver abajo).
+- **Panel de admin:** sin sesión no se ve nada; sin ser admin no se puede leer ni escribir (lo decide la base, no la página). Bloqueo tras 5 intentos fallidos, mensaje de error genérico, cierre automático a los 20 min sin actividad, `noindex` para buscadores y protección contra iframes (clickjacking).
+- **Consultas parametrizadas / CSRF:** el sitio solo usa la API de Supabase (nunca arma SQL con texto). La sesión viaja en un encabezado `Authorization`, no en cookies, así que un sitio externo no puede aprovecharla (CSRF no aplica).
+
+**Lo que debes hacer tú**
+1. GitHub > Settings > Pages: marca **Enforce HTTPS**.
+2. Supabase > Authentication > Sign In / Providers > Email: desactiva **Allow new users to sign up**.
+3. Supabase > Authentication > Passwords: activa **Leaked password protection** (si tu plan lo permite) y usa una contraseña larga y única.
+4. Si algún día se filtra tu contraseña de admin: cámbiala en Supabase > Authentication > Users.
+5. Nunca pegues claves `service_role` ni secret en ningún archivo ni chat.
+
+## 5. Rendimiento
+- El catálogo y «Otros producto» muestran 20 productos por página; las páginas se crean según el total.
+- Las fotos nuevas se suben en WebP (y el logo, carrito y QR están en WebP). Las fotos subidas antes siguen en JPG: se convierten si las vuelves a subir.
+- Las lecturas a la base se hacen una sola vez y en paralelo; el panel no repite consultas.

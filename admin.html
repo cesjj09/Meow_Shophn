@@ -3,10 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://osonxgrmvrzcbzlubzbt.supabase.co wss://osonxgrmvrzcbzlubzbt.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'; upgrade-insecure-requests">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <script src="js/seguridad.js?v=20261201"></script>
   <meta name="robots" content="noindex, nofollow">
   <title>Panel | Meow Shop HN</title>
   <link rel="icon" type="image/png" href="img/favicon.png">
-  <link rel="stylesheet" href="css/styles.css?v=20261130b">
+  <link rel="stylesheet" href="css/styles.css?v=20261201">
 </head>
 <body>
   <!-- Inicio de sesión -->
@@ -25,7 +28,7 @@
   <div id="vista-panel" hidden>
     <header class="header">
       <div class="container">
-        <a class="brand" href="./"><img src="img/logo-small.jpg" alt="" width="46" height="46"><span>Meow Shop <em>HN</em> · Panel</span></a>
+        <a class="brand" href="./"><img src="img/logo-small.webp" alt="" width="46" height="46"><span>Meow Shop <em>HN</em> · Panel</span></a>
         <div><span id="quien" class="ayuda"></span> <button class="btn sec chico" id="salir" type="button">Cerrar sesión</button></div>
       </div>
     </header>
@@ -180,9 +183,9 @@
     </div>
   </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="js/config.js?v=20261130b"></script>
-  <script src="js/common.js?v=20261130b"></script>
-  <script src="js/admin.js?v=20261130b"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" crossorigin="anonymous"></script>
+  <script src="js/config.js?v=20261201"></script>
+  <script src="js/common.js?v=20261201"></script>
+  <script src="js/admin.js?v=20261201"></script>
 </body>
 </html>

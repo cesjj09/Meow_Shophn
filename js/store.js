@@ -8,6 +8,8 @@
   const COLS = "id,nombre,descripcion,precio,sexo,tallas,colores,imagenes,activo,created_at,estado_producto,unidades,numero_id,producto_categorias(categoria_id)";
   const COLS_O = "id_producto2,nombre,descripcion,precio,foto,visibilidad,created_at,estado,unidades,configuracion,producto2_categoria2(categoria_id)";
 
+  const POR_PAGINA = 20;
+
   let esAdmin = false;
   let actual = null;
   let ultimoFoco = null;
@@ -27,6 +29,18 @@
     if (!menu.contains(e.target) && !hamb.contains(e.target)) menuAbrir(false);
   });
 
+  // Esqueleto "shimmer" mientras cargan las fotos: la clase .skel se quita al terminar de cargar
+  function vigilarImagenes(raiz) {
+    raiz.querySelectorAll("img.skel").forEach((img) => {
+      const listo = () => img.classList.remove("skel");
+      if (img.complete && img.naturalWidth) listo();
+      else { img.addEventListener("load", listo, { once: true }); img.addEventListener("error", listo, { once: true }); }
+    });
+  }
+  const tarjetasEsqueleto = (n) => Array.from({ length: n }, () => `
+    <div class="card sk" aria-hidden="true"><div class="foto skeleton"></div>
+      <div class="cuerpo"><span class="skeleton linea"></span><span class="skeleton linea corta"></span></div></div>`).join("");
+
   const fotos = (p) => (p.imagenes || []).map(urlSegura).filter(Boolean);
   const portada = (p) => fotos(p)[0] || placeholder;
 
@@ -39,7 +53,7 @@
 
   // ---------- Un catálogo (ropa u objetos): chips, tarjetas y filtros al instante ----------
   function crearCatalogo(c) {
-    const st = { productos: [], categorias: [], catActiva: null, sexoActivo: null, q: "", max: null };
+    const st = { productos: [], categorias: [], catActiva: null, sexoActivo: null, q: "", max: null, pagina: 1 };
     const nombreCat = (id) => st.categorias.find((x) => x.id === id)?.nombre || "";
 
     function pintarChips() {
@@ -59,7 +73,7 @@
       };
       const cuentaDe = (id) => st.productos.filter((p) => p.cats.includes(id)).length;
       cats.forEach((x) => crear(x.nombre, st.catActiva === x.id, () => {
-        st.catActiva = st.catActiva === x.id ? null : x.id; // clic de nuevo = desactivar
+        st.catActiva = st.catActiva === x.id ? null : x.id; st.pagina = 1; // clic de nuevo = desactivar
         pintarChips(); pintarGrid();
       }, cuentaDe(x.id)));
       if (cats.length && sexos.length) {
@@ -69,7 +83,7 @@
         box.appendChild(sep);
       }
       sexos.forEach((s) => crear(s, st.sexoActivo === s, () => {
-        st.sexoActivo = st.sexoActivo === s ? null : s;
+        st.sexoActivo = st.sexoActivo === s ? null : s; st.pagina = 1;
         pintarChips(); pintarGrid();
       }));
     }
@@ -84,13 +98,17 @@
     }
 
     function pintarGrid() {
-      const grid = $(c.grid);
+      const grid = $(c.grid), nav = $(c.pag);
+      nav.hidden = true;
       if (!st.productos.length) { grid.innerHTML = `<div class="estado">${c.vacio}</div>`; return; }
       const lista = filtrados();
       if (!lista.length) { grid.innerHTML = `<div class="estado">No encontramos productos con esos filtros 🐾</div>`; return; }
-      grid.innerHTML = lista.map((p) => `
+      const paginas = Math.ceil(lista.length / POR_PAGINA);
+      st.pagina = Math.min(Math.max(1, st.pagina), paginas);
+      const visibles = lista.slice((st.pagina - 1) * POR_PAGINA, st.pagina * POR_PAGINA);
+      grid.innerHTML = visibles.map((p) => `
         <a class="card" href="?${c.param}=${encodeURIComponent(p.id)}#${c.ancla}" data-id="${esc(p.id)}" aria-label="Ver ${esc(p.nombre)}">
-          <div class="foto"><img src="${esc(portada(p))}" alt="${esc(p.nombre)}" loading="lazy"></div>
+          <div class="foto"><img class="skel" src="${esc(portada(p))}" alt="${esc(p.nombre)}" loading="lazy" decoding="async"></div>
           ${fotos(p).length > 1 ? `<span class="nfotos">${fotos(p).length} fotos</span>` : ""}
           <div class="cuerpo">
             ${esAdmin && p.sku ? `<span class="codigo-admin">${esc(p.sku)}</span>` : ""}
@@ -98,21 +116,46 @@
             <div class="precio">${esc(precio(p.precio))}</div>
           </div>
         </a>`).join("");
+      vigilarImagenes(grid);
       grid.querySelectorAll(".card").forEach((a) =>
         a.addEventListener("click", (e) => {
           if (e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1) return;
           e.preventDefault();
           abrir(self, a.dataset.id, a);
         }));
+      pintarPaginas(nav, paginas, lista.length);
+    }
+
+    // Paginación: 20 productos por página; las páginas se crean solas según el total filtrado
+    function pintarPaginas(nav, paginas, total) {
+      if (paginas <= 1) { nav.hidden = true; nav.innerHTML = ""; return; }
+      const p = st.pagina;
+      const nums = [...new Set([1, p - 1, p, p + 1, paginas].filter((n) => n >= 1 && n <= paginas))].sort((a, b) => a - b);
+      let html = `<button type="button" class="pag-btn" data-pag="${p - 1}" ${p === 1 ? "disabled" : ""} aria-label="Página anterior">‹</button>`;
+      let previo = 0;
+      for (const n of nums) {
+        if (n - previo > 1) html += `<span class="pag-gap" aria-hidden="true">…</span>`;
+        html += `<button type="button" class="pag-btn" data-pag="${n}" ${n === p ? 'aria-current="page"' : ""} aria-label="Página ${n}">${n}</button>`;
+        previo = n;
+      }
+      html += `<button type="button" class="pag-btn" data-pag="${p + 1}" ${p === paginas ? "disabled" : ""} aria-label="Página siguiente">›</button>`;
+      html += `<span class="pag-info">${total} productos</span>`;
+      nav.innerHTML = html;
+      nav.hidden = false;
+      nav.querySelectorAll("[data-pag]").forEach((b) => b.addEventListener("click", () => {
+        st.pagina = Number(b.dataset.pag);
+        pintarGrid();
+        $(c.form).closest("section").scrollIntoView({ behavior: "smooth", block: "start" });
+      }));
     }
 
     // Filtros al instante: nombre y precio máximo al escribir; categorías y sexo al tocarlos.
-    $(c.nombre).addEventListener("input", () => { st.q = $(c.nombre).value; pintarGrid(); });
-    $(c.max).addEventListener("input", () => { st.max = numeroOnull($(c.max).value); pintarGrid(); });
+    $(c.nombre).addEventListener("input", () => { st.q = $(c.nombre).value; st.pagina = 1; pintarGrid(); });
+    $(c.max).addEventListener("input", () => { st.max = numeroOnull($(c.max).value); st.pagina = 1; pintarGrid(); });
     $(c.form).addEventListener("submit", (e) => e.preventDefault());
     $(c.reset).addEventListener("click", () => {
       $(c.form).reset();
-      st.q = ""; st.max = null; st.catActiva = null; st.sexoActivo = null;
+      st.q = ""; st.max = null; st.catActiva = null; st.sexoActivo = null; st.pagina = 1;
       pintarChips(); pintarGrid();
     });
 
@@ -120,9 +163,9 @@
     return self;
   }
 
-  const ropa = crearCatalogo({ chips: "chips", grid: "productos", form: "buscador", nombre: "f-nombre", max: "f-max", reset: "btn-restablecer",
+  const ropa = crearCatalogo({ chips: "chips", grid: "productos", pag: "pag", form: "buscador", nombre: "f-nombre", max: "f-max", reset: "btn-restablecer",
     conSexo: true, param: "p", ancla: "catalogo", vacio: "Pronto tendremos prendas nuevas 🐾" });
-  const otros = crearCatalogo({ chips: "chips-o", grid: "productos-o", form: "buscador-o", nombre: "o-nombre", max: "o-max", reset: "o-reset",
+  const otros = crearCatalogo({ chips: "chips-o", grid: "productos-o", pag: "pag-o", form: "buscador-o", nombre: "o-nombre", max: "o-max", reset: "o-reset",
     conSexo: false, param: "o", ancla: "otros", vacio: "Pronto tendremos más productos 🐾" });
 
   // ---------- Detalle (compartido) ----------
@@ -150,7 +193,8 @@
     ultimoFoco = origen || document.activeElement;
     const lista = fotos(p);
     $("m-collage").innerHTML = (lista.length ? lista : [placeholder])
-      .map((u, i) => `<img src="${esc(u)}" alt="${esc(p.nombre)} — foto ${i + 1}" loading="${i ? "lazy" : "eager"}">`).join("");
+      .map((u, i) => `<img class="skel" src="${esc(u)}" alt="${esc(p.nombre)} — foto ${i + 1}" loading="${i ? "lazy" : "eager"}" decoding="async">`).join("");
+    vigilarImagenes($("m-collage"));
     $("m-collage").scrollTo(0, 0);
     $("m-nombre").textContent = p.nombre;
     $("m-precio").textContent = precio(p.precio);
@@ -214,17 +258,17 @@
       $("aviso").innerHTML = `<div class="aviso"><b>Falta configurar Supabase.</b> Edita <code>js/config.js</code> y pega tu clave pública.</div>`;
       return;
     }
-    $("productos").innerHTML = `<div class="estado">Cargando catálogo…</div>`;
-    $("productos-o").innerHTML = `<div class="estado">Cargando…</div>`;
-    await cargarNumeros();
-    $("contacto-wa").href = enlaceContacto();
-
-    const [cats, prods, cats2, prods2] = await Promise.all([
+    $("productos").innerHTML = tarjetasEsqueleto(10);
+    $("productos-o").innerHTML = tarjetasEsqueleto(5);
+    // Todas las lecturas salen en paralelo, una sola vez
+    const [, cats, prods, cats2, prods2] = await Promise.all([
+      cargarNumeros(),
       db.from("categorias").select("id,nombre").order("nombre"),
       db.from("productos").select(COLS).eq("activo", true).order("created_at", { ascending: false }),
       db.from("categoria2").select("id,nombre").order("nombre"),
       db.from("producto_2").select(COLS_O).eq("visibilidad", true).order("created_at", { ascending: false })
     ]);
+    $("contacto-wa").href = enlaceContacto();
     if (cats.error || prods.error) {
       console.error(cats.error || prods.error);
       $("productos").innerHTML = `<div class="estado">No se pudo cargar el catálogo. Intenta más tarde.</div>`;

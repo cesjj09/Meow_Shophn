@@ -3,18 +3,21 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://osonxgrmvrzcbzlubzbt.supabase.co wss://osonxgrmvrzcbzlubzbt.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'; upgrade-insecure-requests">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <script src="js/seguridad.js?v=20261201"></script>
   <title>Meow Shop HN</title>
   <meta name="description" content="Meow Shop HN: ropa con estilo, envíos a toda Honduras. Elige tu prenda y compra por WhatsApp.">
   <meta name="theme-color" content="#F3D5D8">
   <link rel="icon" type="image/png" href="img/favicon.png">
-  <link rel="stylesheet" href="css/styles.css?v=20261130b">
+  <link rel="stylesheet" href="css/styles.css?v=20261201">
 </head>
 <body>
   <!-- Barra de navegación -->
   <header class="nav">
     <div class="container nav-in">
       <a class="brand" href="#inicio" aria-label="Meow Shop HN, inicio">
-        <img src="img/logo-small.jpg" alt="Logotipo de Meow Shop HN" width="46" height="46">
+        <img src="img/logo-small.webp" alt="Logotipo de Meow Shop HN" width="46" height="46">
         <span>Meow Shop <em>HN</em></span>
       </a>
       <button class="hamb" id="hamb" type="button" aria-label="Abrir menú" aria-expanded="false" aria-controls="menu">
@@ -44,7 +47,7 @@
           </div>
         </div>
         <div class="hero-visual">
-          <div class="marco"><img src="img/logo.jpg" alt="Logotipo oficial de Meow Shop HN: un gato asomándose sobre el nombre de la tienda" width="440" height="440"></div>
+          <div class="marco"><img src="img/logo.webp" alt="Logotipo oficial de Meow Shop HN: un gato asomándose sobre el nombre de la tienda" width="440" height="440"></div>
         </div>
       </div>
     </section>
@@ -73,6 +76,7 @@
         <p class="filtro-titulo">Categorías</p>
         <div class="chips" id="chips" role="group" aria-label="Categorías y preferencias"></div>
         <div class="productos" id="productos" aria-live="polite"></div>
+        <nav class="paginacion" id="pag" aria-label="Páginas del catálogo" hidden></nav>
       </div>
     </section>
 
@@ -92,6 +96,7 @@
         <p class="filtro-titulo">Categorías</p>
         <div class="chips" id="chips-o" role="group" aria-label="Categorías de otros productos"></div>
         <div class="productos" id="productos-o" aria-live="polite"></div>
+        <nav class="paginacion" id="pag-o" aria-label="Páginas de otros productos" hidden></nav>
       </div>
     </section>
   <!-- Quiénes somos -->
@@ -106,7 +111,7 @@
             <h3>En Meow Shop HN, tu satisfacción es nuestra motivación.</h3>
             <p>¡Gracias por visitarnos, confiar en nuestro emprendimiento y permitirnos ser parte de tu estilo!</p>
           </div>
-          <div class="imagen-box"><img src="img/carrito.jpg" alt="Carrito de compras" width="612" height="408" loading="lazy"></div>
+          <div class="imagen-box"><img src="img/carrito.webp" alt="Carrito de compras" width="612" height="408" loading="lazy"></div>
         </div>
       </div>
     </section>
@@ -147,7 +152,7 @@
           </div>
         </div>
         <figure class="qr">
-          <img src="img/qr.jpg" alt="Código QR para contactar a Meow Shop HN" width="220" height="220" loading="lazy">
+          <img src="img/qr.webp" alt="Código QR para contactar a Meow Shop HN" width="220" height="220" loading="lazy">
           <figcaption>Escanea el código QR</figcaption>
         </figure>
       </div>
@@ -188,9 +193,9 @@
     <div class="container"><b>Meow Shop HN</b> · Ventas por WhatsApp · © <span id="anio"></span></div>
   </footer>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="js/config.js?v=20261130b"></script>
-  <script src="js/common.js?v=20261130b"></script>
-  <script src="js/store.js?v=20261130b"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" crossorigin="anonymous"></script>
+  <script src="js/config.js?v=20261201"></script>
+  <script src="js/common.js?v=20261201"></script>
+  <script src="js/store.js?v=20261201"></script>
 </body>
 </html>
