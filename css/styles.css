@@ -235,9 +235,9 @@ label { font-weight: 700; font-size: .85rem; display: block; margin-bottom: 4px;
 @media (min-width: 640px)  { .card { flex-basis: calc((100% - 18px * 2) / 3); } }
 @media (min-width: 1024px) { .card { flex-basis: calc((100% - 18px * 4) / 5); } }
 .card:hover, .card:focus-visible { transform: scale(1.05); border-color: var(--burgundy); box-shadow: var(--sombra-hover); z-index: 2; }
-/* Las fotos se ven completas (sin recortar); lo que sobra se rellena con el color oscuro de la paleta */
-.card .foto { aspect-ratio: 4 / 5; background: var(--burgundy); }
-.card .foto img { width: 100%; height: 100%; object-fit: contain; background: var(--burgundy); }
+/* La portada se adapta a la caja (recorta si hace falta); las fotos adicionales se ven completas */
+.card .foto { aspect-ratio: 4 / 5; background: var(--blush); }
+.card .foto img { width: 100%; height: 100%; object-fit: cover; }
 .card .cuerpo { padding: 12px 14px 14px; display: grid; gap: 4px; }
 .card h3 { margin: 0; font-size: 1rem; }
 .card .precio { font-weight: 800; font-size: 1.1rem; }
@@ -260,8 +260,8 @@ label { font-weight: 700; font-size: .85rem; display: block; margin-bottom: 4px;
   display: grid; grid-template-columns: 1fr 1fr; gap: 6px; align-content: start;
   height: 100%; min-height: 0; overflow-y: auto; border-radius: 12px; background: var(--blush);
 }
-.collage img { width: 100%; aspect-ratio: 1; object-fit: contain; background: var(--burgundy); border-radius: 10px; }
-.collage img:first-child, .collage img:only-child { grid-column: 1 / -1; aspect-ratio: 4 / 5; }
+.collage img { width: 100%; aspect-ratio: 1; object-fit: contain; background: var(--burgundy); border-radius: 10px; } /* adicionales: completas, relleno burgundy */
+.collage img:first-child, .collage img:only-child { grid-column: 1 / -1; aspect-ratio: 4 / 5; object-fit: cover; background: var(--blush); } /* portada: se adapta a la caja */
 .info { min-height: 0; overflow-y: auto; padding: 18px 16px 16px 12px; display: grid; gap: 12px; align-content: start; }
 .info h2 { margin: 0; font-size: 1.7rem; padding-right: 36px; }
 .info .precio { font-weight: 800; font-size: 1.5rem; margin: 0; }
@@ -366,7 +366,7 @@ label { font-weight: 700; font-size: .85rem; display: block; margin-bottom: 4px;
 table { width: 100%; border-collapse: collapse; min-width: 1040px; }
 th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--borde); vertical-align: middle; }
 th { background: var(--blush); font-size: .85rem; }
-td img { width: 48px; height: 60px; object-fit: contain; border-radius: 8px; background: var(--burgundy); }
+td img { width: 48px; height: 60px; object-fit: cover; border-radius: 8px; background: var(--blush); }
 .acciones { display: flex; gap: 6px; flex-wrap: wrap; }
 .insignia { font-size: .75rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--blush); }
 .insignia.off { background: var(--burgundy); color: var(--ivory); }
@@ -385,6 +385,7 @@ input[type=checkbox] { width: auto; }
 .miniaturas { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
 .mini { position: relative; width: 96px; }
 .mini img { width: 96px; height: 120px; object-fit: contain; border-radius: 10px; border: 2px solid var(--borde); background: var(--burgundy); }
+.mini.portada img { object-fit: cover; background: var(--blush); }
 .mini.portada img { border-color: var(--burgundy); }
 .mini .portada-tag { position: absolute; left: 4px; top: 4px; background: var(--burgundy); color: var(--ivory); font-size: .65rem; font-weight: 700; padding: 1px 7px; border-radius: 999px; }
 .mini .acc { display: flex; justify-content: space-between; margin-top: 4px; gap: 2px; }
