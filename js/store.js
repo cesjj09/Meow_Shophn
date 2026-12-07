@@ -10,6 +10,14 @@
 
   const POR_PAGINA = 20;
 
+  // ---------- Recordar dónde estaba el visitante (máximo 1 hora, solo en este dispositivo) ----------
+  const CLAVE_ESTADO = "meow_estado_v1";
+  const VIDA_ESTADO = 60 * 60 * 1000;
+  let guardadoListo = false; // no se guarda nada hasta terminar de restaurar (evita pisar el estado recordado)
+  const estadoInicial = (() => { try { return localStorage.getItem(CLAVE_ESTADO); } catch (e) { return null; } })();
+  let alCambiar = () => {};
+  let temporizadorGuardado = null;
+
   let esAdmin = false;
   let actual = null;
   let ultimoFoco = null;
@@ -124,6 +132,7 @@
           abrir(self, a.dataset.id, a);
         }));
       pintarPaginas(nav, paginas, lista.length);
+      alCambiar();
     }
 
     // Paginación: 20 productos por página; las páginas se crean solas según el total filtrado
@@ -252,6 +261,48 @@
     } catch (err) { console.warn("No se pudo verificar sesión de admin", err); }
   }
 
+  function instantanea(cat) {
+    return { q: cat.st.q, max: $(cat.c.max).value, cat: cat.st.catActiva, sexo: cat.st.sexoActivo, pag: cat.st.pagina };
+  }
+  function guardarEstado() {
+    if (!guardadoListo) return;
+    try {
+      localStorage.setItem(CLAVE_ESTADO, JSON.stringify({
+        t: Date.now(), y: Math.round(window.scrollY), ropa: instantanea(ropa), otros: instantanea(otros),
+        abierto: actual ? { c: actual.cat === ropa ? "p" : "o", id: actual.p.id } : null
+      }));
+    } catch (e) { /* almacenamiento bloqueado: simplemente no se recuerda */ }
+  }
+  function programarGuardado() {
+    clearTimeout(temporizadorGuardado);
+    temporizadorGuardado = setTimeout(guardarEstado, 400);
+  }
+  alCambiar = programarGuardado;
+  window.addEventListener("scroll", programarGuardado, { passive: true });
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") guardarEstado(); });
+  window.addEventListener("pagehide", guardarEstado);
+
+  function restaurarEstado() {
+    try {
+      const crudo = estadoInicial;
+      if (!crudo) return false;
+      const e = JSON.parse(crudo);
+      if (!e || Date.now() - e.t > VIDA_ESTADO) { localStorage.removeItem(CLAVE_ESTADO); return false; } // pasó más de 1 hora
+      for (const [cat, v] of [[ropa, e.ropa], [otros, e.otros]]) {
+        if (!v) continue;
+        cat.st.q = String(v.q || ""); $(cat.c.nombre).value = cat.st.q;
+        $(cat.c.max).value = v.max || ""; cat.st.max = numeroOnull(v.max || "");
+        cat.st.catActiva = cat.st.categorias.some((x) => x.id === v.cat) ? v.cat : null;
+        cat.st.sexoActivo = v.sexo || null;
+        cat.st.pagina = Number(v.pag) || 1;
+        cat.pintarChips(); cat.pintarGrid();
+      }
+      if (e.abierto) abrir(e.abierto.c === "p" ? ropa : otros, e.abierto.id);
+      requestAnimationFrame(() => window.scrollTo({ top: Number(e.y) || 0, behavior: "instant" }));
+      return true;
+    } catch (err) { return false; }
+  }
+
   // ---------- Inicio ----------
   async function iniciar() {
     if (!configurado) {
@@ -294,10 +345,15 @@
       otros.pintarChips(); otros.pintarGrid();
     }
 
-    // Enlace directo desde WhatsApp: ?p=<id> (ropa) o ?o=<id> (otros producto)
+    // Enlace directo desde WhatsApp: ?p=<id> (ropa) o ?o=<id> (otros producto). Si no hay enlace directo ni ancla, vuelve a donde estaba (≤ 1 hora).
     const q = new URLSearchParams(location.search);
     if (q.get("p")) abrir(ropa, q.get("p"));
     else if (q.get("o")) abrir(otros, q.get("o"));
+    else {
+      const tipoNav = performance.getEntriesByType("navigation")[0]?.type;
+      if (!location.hash || tipoNav === "reload" || tipoNav === "back_forward") restaurarEstado();
+    }
+    guardadoListo = true;
     detectarAdmin();
   }
   iniciar();

@@ -539,11 +539,14 @@
     $("f-desc").value = p?.descripcion || "";
     $("f-colores").value = (p?.colores || []).join(", ");
 
-    // Talla: lista fija. Si el producto trae una talla fuera de la lista, se conserva como opción extra.
+    // Talla: "Alfabética" (lista fija) o "Numérica" (texto libre). Una talla guardada que no está en la lista se muestra como numérica.
     const tallaActual = p?.tallas?.[0] || "";
-    const extra = tallaActual && !TALLAS.includes(tallaActual) ? [tallaActual] : [];
-    $("f-talla").innerHTML = opciones([...TALLAS, ...extra], "Sin talla");
-    $("f-talla").value = tallaActual;
+    const numerica = tallaActual && !TALLAS.includes(tallaActual);
+    $("f-talla").innerHTML = opciones(TALLAS, "Sin talla");
+    $("f-talla").value = numerica ? "" : tallaActual;
+    $("f-talla-num").value = numerica ? tallaActual : "";
+    $("f-talla-tipo").value = numerica ? "Numérica" : "Alfabética";
+    sincronizarTalla();
     $("f-talla-ayuda").hidden = !(p?.tallas?.length > 1);
     $("f-talla-ayuda").textContent = p?.tallas?.length > 1
       ? `Este producto tenía varias tallas (${p.tallas.join(", ")}). Al guardar se conservará solo la elegida.` : "";
@@ -645,7 +648,13 @@
 
       // 2) Guardar el producto. Si está vendido, siempre queda oculto.
       const disponible = $("f-disp").checked;
-      const talla = $("f-talla").value;
+      let talla;
+      if ($("f-talla-tipo").value === "Numérica") {
+        talla = $("f-talla-num").value.trim();
+        if (talla && !/^[0-9][0-9 .,\/-]{0,19}$/.test(talla)) throw new Error("La talla numérica solo puede llevar números (ej. 38, 10-12 o 10/12).");
+      } else {
+        talla = $("f-talla").value;
+      }
       const datos = {
         nombre,
         descripcion: $("f-desc").value.trim(),
@@ -722,6 +731,14 @@
   } else {
     mostrarSegunSesion();
   }
+  // Talla: la lista alfabética o el campo de texto numérico, según el tipo elegido
+  function sincronizarTalla() {
+    const num = $("f-talla-tipo").value === "Numérica";
+    $("f-talla").hidden = num;
+    $("f-talla-num").hidden = !num;
+  }
+  $("f-talla-tipo").addEventListener("change", sincronizarTalla);
+
   // Prenda única: unidades fijas en 1; si se desmarca, el vendedor indica cuántas hay.
   function sincronizarUnidades() {
     const unica = $("f-unica").checked;

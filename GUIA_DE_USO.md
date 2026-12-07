@@ -19,7 +19,7 @@ Botón `+ Nuevo producto` (o `Editar` en la fila). Campos:
 | Estado del producto | Nuevo, Semi-nuevo o Buen estado | Sí |
 | Unidades | «Prenda única» viene marcada (siempre 1). Si la desmarcas, escribes cuántas unidades hay (entero, mínimo 1) | Sí |
 | Categorías | Puedes marcar varias | Sí |
-| Talla | Lista: <XS, XS, S, M, L, XL, >XL (o «Sin talla») | Sí |
+| Talla | Primero eliges el tipo: **Alfabética** (lista: <XS, XS, S, M, L, XL, >XL o «Sin talla») o **Numérica** (campo de texto, ej. 38 o 10-12) | Sí |
 | Color(es) mayoritario(s) | Separados por coma | Sí |
 | Fotos | Hasta 8; con ← → cambias el orden, la primera es la portada | Sí |
 | Visible en la tienda | Mostrar u ocultar | — |
@@ -73,7 +73,10 @@ Al terminar, `Cerrar sesión`, sobre todo en equipos compartidos.
 4. Si algún día se filtra tu contraseña de admin: cámbiala en Supabase > Authentication > Users.
 5. Nunca pegues claves `service_role` ni secret en ningún archivo ni chat.
 
-## 5. Rendimiento
+## 5. Rendimiento y comodidad
+- Las fotos se ven completas, sin recortes; el espacio sobrante se rellena con el color Burgundy.
+- El detalle de cada producto enlaza a «Envíos, devoluciones y reembolsos».
+- El sitio recuerda dónde estaba el visitante (filtros, página, producto abierto y posición) hasta **1 hora** en ese mismo dispositivo; pasada la hora empieza desde cero. Solo guarda la posición, ningún dato personal.
 - El catálogo y «Otros producto» muestran 20 productos por página; las páginas se crean según el total.
 - Las fotos nuevas se suben en WebP (y el logo, carrito y QR están en WebP). Las fotos subidas antes siguen en JPG: se convierten si las vuelves a subir.
 - Las lecturas a la base se hacen una sola vez y en paralelo; el panel no repite consultas.

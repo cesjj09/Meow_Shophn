@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://osonxgrmvrzcbzlubzbt.supabase.co wss://osonxgrmvrzcbzlubzbt.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'; upgrade-insecure-requests">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <script src="js/seguridad.js?v=20261206"></script>
+  <script src="js/seguridad.js?v=20261207"></script>
   <meta name="robots" content="noindex, nofollow">
   <title>Panel | Meow Shop HN</title>
   <link rel="icon" type="image/png" href="img/favicon.png">
-  <link rel="stylesheet" href="css/styles.css?v=20261206">
+  <link rel="stylesheet" href="css/styles.css?v=20261207">
 </head>
 <body>
   <!-- Inicio de sesión -->
@@ -142,8 +142,12 @@
         <div><label for="f-desc">Descripción</label><textarea id="f-desc" rows="3" maxlength="1500"></textarea></div>
         <div class="fila" id="fila-ropa">
           <div>
-            <label for="f-talla">Talla</label>
-            <select id="f-talla"></select>
+            <label for="f-talla-tipo">Talla</label>
+            <div class="talla-fila">
+              <select id="f-talla-tipo" aria-label="Tipo de talla"><option>Alfabética</option><option>Numérica</option></select>
+              <select id="f-talla" aria-label="Talla alfabética"></select>
+              <input id="f-talla-num" type="text" maxlength="20" placeholder="Ej: 38 o 10-12" aria-label="Talla numérica" hidden>
+            </div>
             <div class="ayuda" id="f-talla-ayuda" hidden></div>
           </div>
           <div><label for="f-colores">Color(es) mayoritario(s):</label><input id="f-colores" placeholder="Negro, Rosa"><div class="ayuda">Separados por coma</div></div>
@@ -184,8 +188,8 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" crossorigin="anonymous"></script>
-  <script src="js/config.js?v=20261206"></script>
-  <script src="js/common.js?v=20261206"></script>
-  <script src="js/admin.js?v=20261206"></script>
+  <script src="js/config.js?v=20261207"></script>
+  <script src="js/common.js?v=20261207"></script>
+  <script src="js/admin.js?v=20261207"></script>
 </body>
 </html>
